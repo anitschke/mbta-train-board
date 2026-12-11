@@ -54,6 +54,7 @@ A `settings.toml` must be created inside this directory containing secrets and A
 * `MBTA_ROUTE_ID` (optional) filter predictions to a specific line/route (e.g. `CR-Franklin` or `Red`).
 * `MBTA_DIRECTION_ID` (optional) filter schedules and predictions to a single direction (`0` for Outbound or `1` for Inbound in the MBTA V3 API). Filtering by direction also reduces the size of the API response.
 * `DISPLAY_TITLE` (optional) the scrolling header text shown across the top of the board (defaults to `"MBTA"`).
+* `MBTA_LINE_COLOR` (optional) the color of the T logo background using official MBTA line colors: `"green"`, `"red"`, `"orange"`, `"blue"`, `"purple"`, or `"silver"` (case-insensitive, defaults to `"purple"`).
 * `TRAIN_WARNING_SECONDS` (optional) number of seconds before a train's arrival/departure to play the animated train sprite instead of the countdown screen (defaults to `0`, which disables automatic train animations).
 
 ```toml
@@ -68,6 +69,7 @@ MBTA_API_KEY = "REDACTED"
 MBTA_STOP_ID = "place-FB-0275"
 MBTA_ROUTE_ID = "CR-Franklin"
 MBTA_DIRECTION_ID = 1
+MBTA_LINE_COLOR = "purple"
 
 DISPLAY_TITLE = "MBTA Departures"
 TRAIN_WARNING_SECONDS = 0

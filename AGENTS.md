@@ -30,6 +30,7 @@ Its primary functions:
 ├── main.py                     # Entry point for CircuitPython execution
 ├── application.py              # Application lifecycle, main loop, retry/recovery, state machine
 ├── display.py                  # Display driver: arrival times, scrolling text, T-logo, error screen, train sprite
+├── display_test.py             # CPython unit tests for display line color mapping and logo palette setup
 ├── buttons.py                  # Hardware button state helpers
 ├── train_predictor.py          # MBTA V3 API querying, schedule/prediction processing, caching
 ├── train_predictor_test.py     # CPython unit tests for train predictor logic
@@ -85,6 +86,7 @@ python3 -m unittest discover -p "*_test.py"
    MBTA_STOP_ID = "place-FB-0275"
    MBTA_ROUTE_ID = "CR-Franklin"       # optional
    MBTA_DIRECTION_ID = 1               # optional (0 = Outbound, 1 = Inbound)
+   MBTA_LINE_COLOR = "purple"          # optional ("green", "red", "orange", "blue", "purple", "silver"; defaults to "purple")
    DISPLAY_TITLE = "MBTA Departures"   # optional (defaults to "MBTA")
    TRAIN_WARNING_SECONDS = 0           # optional (defaults to 0 / disabled)
    ```

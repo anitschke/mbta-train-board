@@ -1,10 +1,30 @@
 import time
-import displayio
 import gc
 from train_predictor import Direction
 
 ARRIVAL_TIMES_FONT='fonts/6x10.bdf'
 ERROR_FONT='fonts/4x6.bdf'
+
+# Official MBTA Brand Guidelines hex colors
+MBTA_LINE_COLORS = {
+    "green": 0x00843D,
+    "red": 0xDA291C,
+    "orange": 0xED8B00,
+    "blue": 0x003DA5,
+    "purple": 0x80276C,
+    "silver": 0x7C878E,
+}
+DEFAULT_LINE_COLOR = MBTA_LINE_COLORS["purple"]
+
+def get_line_color(color_name, logger=None):
+    if not color_name:
+        return DEFAULT_LINE_COLOR
+    normalized = color_name.strip().lower()
+    if normalized not in MBTA_LINE_COLORS:
+        if logger is not None:
+            logger.warning(f"Unknown MBTA_LINE_COLOR '{color_name}', falling back to purple")
+        return DEFAULT_LINE_COLOR
+    return MBTA_LINE_COLORS[normalized]
 
 class DisplayMode:
     ARRIVAL_TIMES = 1
@@ -12,24 +32,27 @@ class DisplayMode:
     ERROR = 3
 
 class DisplayDependencies:
-    def __init__(self,  matrix_portal, time_conversion, logger):
+    def __init__(self, matrix_portal, time_conversion, logger, displayio):
         self.matrix_portal = matrix_portal
         self.time_conversion = time_conversion
         self.logger = logger
+        self.displayio = displayio
 
 # Display is the class for interacting with the LED board do so things like
 # display the arrival times and the train animation when the train gets close
 # by.
 class Display:
-    def __init__(self, dependencies : DisplayDependencies, text_scroll_delay, train_frame_duration, title="MBTA"):
+    def __init__(self, dependencies : DisplayDependencies, text_scroll_delay, train_frame_duration, title="MBTA", line_color=DEFAULT_LINE_COLOR):
         self._matrix_portal = dependencies.matrix_portal
         self._time_conversion = dependencies.time_conversion
         self._logger = dependencies.logger
+        self._displayio = dependencies.displayio
 
         self._mode = None
         self._text_scroll_delay = text_scroll_delay
         self._train_frame_duration = train_frame_duration
         self._title = title
+        self._line_color = line_color
         
         self._title_text_index = None
         self._arrival_time_indices = None
@@ -119,10 +142,11 @@ class Display:
         # text so it stacks on top of the text. We also set the third color
         # palette color as transparent so the text can scroll partly on top of
         # the logo.
-        tLogo = displayio.OnDiskBitmap('/background.bmp')
+        tLogo = self._displayio.OnDiskBitmap('/background.bmp')
         palette = tLogo.pixel_shader
         palette.make_transparent(3)
-        self._tLogo = displayio.TileGrid(
+        palette[1] = self._line_color
+        self._tLogo = self._displayio.TileGrid(
                 tLogo,
                 pixel_shader=palette,
             )
@@ -141,15 +165,15 @@ class Display:
         WIDTH=64
         HEIGHT=32
 
-        bitmap = displayio.OnDiskBitmap('/train.bmp')
-        self._train_sprite = displayio.TileGrid(
+        bitmap = self._displayio.OnDiskBitmap('/train.bmp')
+        self._train_sprite = self._displayio.TileGrid(
             bitmap,
             pixel_shader=bitmap.pixel_shader,
             tile_width=WIDTH,
             tile_height=HEIGHT,
         )
 
-        self._train_sprite_group = displayio.Group()
+        self._train_sprite_group = self._displayio.Group()
         self._train_sprite_group.append(self._train_sprite)
         self._matrix_portal.display.root_group.append(self._train_sprite_group)
 

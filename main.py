@@ -1,5 +1,6 @@
 import os
 import board
+import displayio
 
 from adafruit_matrixportal.matrixportal import MatrixPortal
 from adafruit_datetime import datetime,timedelta
@@ -7,7 +8,7 @@ from adafruit_datetime import datetime,timedelta
 import logging_extra
 from train_predictor import TrainPredictor, TrainPredictorDependencies
 from time_conversion import TimeConversion, TimeConversionDependencies
-from display import Display, DisplayDependencies
+from display import Display, DisplayDependencies, get_line_color
 from application import Application, ApplicationDependencies
 
 matrix_portal = MatrixPortal(status_neopixel=board.NEOPIXEL)
@@ -42,6 +43,7 @@ else:
     train_warning_seconds = 0
 
 display_title = os.getenv("DISPLAY_TITLE") or "MBTA"
+line_color = get_line_color(os.getenv("MBTA_LINE_COLOR"), logger=logger)
 
 train_predictor = TrainPredictor(
     TrainPredictorDependencies(
@@ -59,7 +61,13 @@ train_predictor = TrainPredictor(
 )
 
 time_conversion = TimeConversion(TimeConversionDependencies(datetime.now))
-display = Display(DisplayDependencies(matrix_portal, time_conversion, logger), text_scroll_delay=0.1, train_frame_duration=0.08, title=display_title)
+display = Display(
+    DisplayDependencies(matrix_portal, time_conversion, logger, displayio),
+    text_scroll_delay=0.1,
+    train_frame_duration=0.08,
+    title=display_title,
+    line_color=line_color,
+)
 
 app = Application(ApplicationDependencies(matrix_portal, train_predictor, time_conversion, display, datetime.now, logger))
 
