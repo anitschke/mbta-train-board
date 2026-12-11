@@ -1,6 +1,7 @@
 import time
 import gc
 from train_predictor import Direction
+from weather_predictor import WeatherCondition
 
 ARRIVAL_TIMES_FONT='fonts/6x10.bdf'
 ERROR_FONT='fonts/4x6.bdf'
@@ -30,6 +31,7 @@ class DisplayMode:
     ARRIVAL_TIMES = 1
     TRAIN = 2
     ERROR = 3
+    WEATHER = 4
 
 class DisplayDependencies:
     def __init__(self, matrix_portal, time_conversion, logger, displayio):
@@ -59,43 +61,42 @@ class Display:
 
         self._error_text_index = None
 
+        self._weather_text_indices = None
+        self._weather_sprite = None
+        self._weather_sprite_group = None
+        self._weather_tile_count = 0
+
     def initialize(self):
         self._initialize_arrival_times()
+        self._initialize_weather()
         self._initialize_error()
         self._initialize_train()
         gc.collect()
 
     def _set_mode(self, mode):
-        if mode == DisplayMode.ARRIVAL_TIMES:
-            self._tLogo.hidden = False
-            self._set_text_hidden(self._title_text_index, False)
-            self._set_text_hidden(self._arrival_time_indices[0], False)
-            self._set_text_hidden(self._arrival_time_indices[1], False)
-            self._set_text_hidden(self._arrival_time_indices[2], False)
+        show_arrival = mode == DisplayMode.ARRIVAL_TIMES
+        show_train = mode == DisplayMode.TRAIN
+        show_error = mode == DisplayMode.ERROR
+        show_weather = mode == DisplayMode.WEATHER
 
-            self._set_text_hidden(self._error_text_index, True)
+        self._tLogo.hidden = not show_arrival
+        self._set_text_hidden(self._title_text_index, not show_arrival)
+        self._set_text_hidden(self._arrival_time_indices[0], not show_arrival)
+        self._set_text_hidden(self._arrival_time_indices[1], not show_arrival)
+        self._set_text_hidden(self._arrival_time_indices[2], not show_arrival)
 
-            self._train_sprite_group.hidden = True
-        if mode == DisplayMode.TRAIN:
-            self._tLogo.hidden = True
-            self._set_text_hidden(self._title_text_index, True)
-            self._set_text_hidden(self._arrival_time_indices[0], True)
-            self._set_text_hidden(self._arrival_time_indices[1], True)
-            self._set_text_hidden(self._arrival_time_indices[2], True)
+        if self._weather_text_indices is not None:
+            for idx in self._weather_text_indices:
+                self._set_text_hidden(idx, not show_weather)
+        if self._weather_sprite_group is not None:
+            self._weather_sprite_group.hidden = not show_weather
 
-            self._set_text_hidden(self._error_text_index, True)
+        if self._error_text_index is not None:
+            self._set_text_hidden(self._error_text_index, not show_error)
 
-            self._train_sprite_group.hidden = False
-        if mode == DisplayMode.ERROR:
-            self._tLogo.hidden = True
-            self._set_text_hidden(self._title_text_index, True)
-            self._set_text_hidden(self._arrival_time_indices[0], True)
-            self._set_text_hidden(self._arrival_time_indices[1], True)
-            self._set_text_hidden(self._arrival_time_indices[2], True)
+        if self._train_sprite_group is not None:
+            self._train_sprite_group.hidden = not show_train
 
-            self._set_text_hidden(self._error_text_index, False)
-
-            self._train_sprite_group.hidden = True
         self._mode = mode
 
     def _set_text_hidden(self, text_index:int, hidden:bool):
@@ -153,6 +154,71 @@ class Display:
         self._matrix_portal.display.root_group.append(self._tLogo)
 
         self._mode = DisplayMode.ARRIVAL_TIMES
+
+    def _initialize_weather(self):
+        self._logger.debug("initializing weather")
+        ICON_WIDTH = 15
+        ICON_HEIGHT = 32
+
+        self._weather_text_indices = [
+            self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 3), text=" ", is_data=False),
+            self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 11), text=" ", is_data=False),
+            self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 19), text=" ", is_data=False),
+            self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 27), text=" ", is_data=False),
+        ]
+        for idx in self._weather_text_indices:
+            self._set_text_hidden(idx, True)
+
+        bitmap = self._displayio.OnDiskBitmap('/weather.bmp')
+        self._weather_sprite = self._displayio.TileGrid(
+            bitmap,
+            pixel_shader=bitmap.pixel_shader,
+            tile_width=ICON_WIDTH,
+            tile_height=ICON_HEIGHT,
+        )
+        self._weather_tile_count = int(bitmap.height / ICON_HEIGHT)
+        self._weather_sprite_group = self._displayio.Group()
+        self._weather_sprite_group.append(self._weather_sprite)
+        self._weather_sprite_group.hidden = True
+        self._matrix_portal.display.root_group.append(self._weather_sprite_group)
+
+    def render_weather(self, weather, now):
+        self._logger.debug("rendering weather")
+        self._set_mode(DisplayMode.WEATHER)
+
+        time_str = self._format_current_time(now)
+        temp_str = f"{weather.current_temp_f}\u00b0F" if weather.current_temp_f is not None else "--\u00b0F"
+        high_str = str(weather.high_temp_f) if weather.high_temp_f is not None else "--"
+        low_str = str(weather.low_temp_f) if weather.low_temp_f is not None else "--"
+        hi_lo_str = f"H{high_str} L{low_str}"
+        precip_str = self._format_precip(weather.precip_probability, weather.condition)
+
+        self._matrix_portal.set_text(time_str, self._weather_text_indices[0])
+        self._matrix_portal.set_text(temp_str, self._weather_text_indices[1])
+        self._matrix_portal.set_text(hi_lo_str, self._weather_text_indices[2])
+        self._matrix_portal.set_text(precip_str, self._weather_text_indices[3])
+
+        tile_index = weather.condition
+        if tile_index < 0 or tile_index >= self._weather_tile_count:
+            tile_index = WeatherCondition.SUNNY
+        self._weather_sprite[0] = tile_index
+
+    @staticmethod
+    def _format_current_time(now):
+        hour = now.hour % 12
+        if hour == 0:
+            hour = 12
+        ampm = "AM" if now.hour < 12 else "PM"
+        return f"{hour}:{now.minute:02d}{ampm}"
+
+    @staticmethod
+    def _format_precip(precip_probability, condition):
+        label = "Snow" if condition == WeatherCondition.SNOW else "Rain"
+        if precip_probability is None:
+            return f"{label} --%"
+        if precip_probability >= 100:
+            return f"{label}100%"
+        return f"{label} {precip_probability}%"
 
     def _initialize_error(self):
         self._error_text_index  = self._matrix_portal.add_text(text_font=ERROR_FONT, text_position=(1, 15), text_wrap=17, text="ERROR Restarting in 1min. Contact Andrew.B.Nitschke@gmail.com")

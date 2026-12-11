@@ -6,26 +6,35 @@ from buttons import button_down_depressed, button_up_depressed
 
 NUM_TRAINS_TO_FETCH=3
 class ApplicationDependencies:
-    def __init__(self, matrix_portal, train_predictor, time_conversion, display, nowFcn, logger):
+    def __init__(self, matrix_portal, train_predictor, time_conversion, display, nowFcn, logger, weather_predictor=None):
         self.matrix_portal  = matrix_portal 
         self.train_predictor  = train_predictor 
         self.time_conversion  = time_conversion 
         self.display = display
         self.nowFcn = nowFcn
         self.logger = logger
+        self.weather_predictor = weather_predictor
 
 class Application:
-    def __init__(self, dependencies: ApplicationDependencies, poll_interval_seconds=30):
+    def __init__(self, dependencies: ApplicationDependencies, poll_interval_seconds=30, weather_poll_interval_seconds=600, train_display_seconds=20, weather_display_seconds=5):
         self._matrix_portal  = dependencies.matrix_portal 
         self._train_predictor  = dependencies.train_predictor 
         self._time_conversion  = dependencies.time_conversion 
         self._display = dependencies.display
         self._nowFcn = dependencies.nowFcn
         self._logger = dependencies.logger
+        self._weather_predictor = dependencies.weather_predictor
         self._poll_interval_seconds = poll_interval_seconds
+        self._weather_poll_interval_seconds = weather_poll_interval_seconds
+        self._train_display_seconds = train_display_seconds
+        self._weather_display_seconds = weather_display_seconds
 
         self._last_train_check = None
         self._trains = [None] * NUM_TRAINS_TO_FETCH
+
+        self._last_weather_check = None
+        self._weather = None
+        self._train_display_start = None
 
         self._last_nightly_tasks_run = time.monotonic()
 
@@ -117,6 +126,22 @@ class Application:
             self._trains = self._try_method(self._train_predictor.next_trains, [NUM_TRAINS_TO_FETCH])
             self._last_train_check  = time.monotonic()
             self._logger.debug(f"trains: {self._trains}")
+
+    def _fetch_weather(self):
+        if self._weather_predictor is None:
+            return
+        if self._last_weather_check is None or time.monotonic() > self._last_weather_check + self._weather_poll_interval_seconds:
+            self._logger.debug("fetching weather")
+            self._weather = self._try_method(self._weather_predictor.get_weather)
+            self._last_weather_check = time.monotonic()
+            self._logger.debug(f"weather: {self._weather}")
+
+    def _wait_with_button_check(self, duration_seconds):
+        end_time = time.monotonic() + duration_seconds
+        while time.monotonic() < end_time:
+            if button_up_depressed() or button_down_depressed():
+                return
+            time.sleep(0.1)
             
     def _run_loop(self):
         # _run_loop is the main event loop for the board.
@@ -168,6 +193,7 @@ class Application:
             # Now move on to regular looping behavior.
             self._nightly_tasks()
             self._try_method(self._fetch_next_trains)
+            self._try_method(self._fetch_weather)
             train_warning = self._try_method(self._train_predictor.train_passing_warning, [self._trains[0]])
             if train_warning is not None:
                 # If we know is a train is approaching and we are showing the
@@ -175,12 +201,23 @@ class Application:
                 # until the train finishes going by. No need to make a call out
                 # to the MBTA to update train predictions until the train
                 # finishes going by.
+                self._train_display_start = None
                 while not train_warning.should_stop():
                     self._try_method(self._display.render_train, [train_warning.direction])
                 self._try_method(self._train_predictor.mark_train_arrived, [self._trains[0]])
                 self._logger.info(f"train arrived '{self._trains[0].schedule_id}'")
             else:
+                if self._train_display_start is None:
+                    self._train_display_start = time.monotonic()
                 self._try_method(self._display.render_arrival_times, [self._trains])
                 self._try_method(self._display.scroll_text)
+                if (
+                    self._weather is not None
+                    and not (button_up_depressed() or button_down_depressed())
+                    and time.monotonic() >= self._train_display_start + self._train_display_seconds
+                ):
+                    self._try_method(self._display.render_weather, [self._weather, self._nowFcn()])
+                    self._wait_with_button_check(self._weather_display_seconds)
+                    self._train_display_start = None
 
 

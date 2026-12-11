@@ -7,6 +7,7 @@ from adafruit_datetime import datetime,timedelta
 
 import logging_extra
 from train_predictor import TrainPredictor, TrainPredictorDependencies
+from weather_predictor import WeatherPredictor, WeatherPredictorDependencies
 from time_conversion import TimeConversion, TimeConversionDependencies
 from display import Display, DisplayDependencies, get_line_color
 from application import Application, ApplicationDependencies
@@ -52,6 +53,27 @@ if poll_interval_seconds is not None and str(poll_interval_seconds) != "":
 else:
     poll_interval_seconds = 30
 
+nws_station_id = os.getenv("NWS_STATION_ID")
+nws_gridpoint = os.getenv("NWS_GRIDPOINT")
+
+weather_poll_interval_seconds = os.getenv("WEATHER_POLL_INTERVAL_SECONDS")
+if weather_poll_interval_seconds is not None and str(weather_poll_interval_seconds) != "":
+    weather_poll_interval_seconds = int(weather_poll_interval_seconds)
+else:
+    weather_poll_interval_seconds = 600
+
+train_display_seconds = os.getenv("TRAIN_DISPLAY_SECONDS")
+if train_display_seconds is not None and str(train_display_seconds) != "":
+    train_display_seconds = int(train_display_seconds)
+else:
+    train_display_seconds = 20
+
+weather_display_seconds = os.getenv("WEATHER_DISPLAY_SECONDS")
+if weather_display_seconds is not None and str(weather_display_seconds) != "":
+    weather_display_seconds = int(weather_display_seconds)
+else:
+    weather_display_seconds = 5
+
 train_predictor = TrainPredictor(
     TrainPredictorDependencies(
         matrix_portal.network,
@@ -67,6 +89,17 @@ train_predictor = TrainPredictor(
     trainWarningSeconds=train_warning_seconds,
 )
 
+weather_predictor = None
+if nws_station_id and nws_gridpoint:
+    weather_predictor = WeatherPredictor(
+        WeatherPredictorDependencies(
+            matrix_portal.network,
+            logger,
+            station_id=nws_station_id,
+            gridpoint=nws_gridpoint,
+        )
+    )
+
 time_conversion = TimeConversion(TimeConversionDependencies(datetime.now), imminent_text=display_imminent_text)
 display = Display(
     DisplayDependencies(matrix_portal, time_conversion, logger, displayio),
@@ -77,8 +110,19 @@ display = Display(
 )
 
 app = Application(
-    ApplicationDependencies(matrix_portal, train_predictor, time_conversion, display, datetime.now, logger),
+    ApplicationDependencies(
+        matrix_portal,
+        train_predictor,
+        time_conversion,
+        display,
+        datetime.now,
+        logger,
+        weather_predictor=weather_predictor,
+    ),
     poll_interval_seconds=poll_interval_seconds,
+    weather_poll_interval_seconds=weather_poll_interval_seconds,
+    train_display_seconds=train_display_seconds,
+    weather_display_seconds=weather_display_seconds,
 )
 
 app.run()

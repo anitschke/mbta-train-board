@@ -58,6 +58,11 @@ A `settings.toml` must be created inside this directory containing secrets and A
 * `MBTA_LINE_COLOR` (optional) the color of the T logo background using official MBTA line colors: `"green"`, `"red"`, `"orange"`, `"blue"`, `"purple"`, or `"silver"` (case-insensitive, defaults to `"purple"`).
 * `MBTA_POLL_INTERVAL_SECONDS` (optional) how often in seconds to poll the MBTA API for updated schedules and predictions (defaults to `30`).
 * `TRAIN_WARNING_SECONDS` (optional) number of seconds before a train's arrival/departure to play the animated train sprite instead of the countdown screen (defaults to `0`, which disables automatic train animations).
+* `NWS_STATION_ID` (optional) National Weather Service observation station ID (e.g. `KBOS` for Boston Logan). Must be set alongside `NWS_GRIDPOINT` to enable the alternating weather screen.
+* `NWS_GRIDPOINT` (optional) National Weather Service forecast gridpoint in `OFFICE/X,Y` format (e.g. `BOX/71,90` for Boston). See [Finding Your NWS Station & Gridpoint](#finding-your-nws-station--gridpoint) below.
+* `WEATHER_POLL_INTERVAL_SECONDS` (optional) how often in seconds to poll the NWS API for weather updates (defaults to `600`, i.e. 10 minutes).
+* `TRAIN_DISPLAY_SECONDS` (optional) minimum number of seconds to display the train screen before switching to the weather screen; finishes the current title scroll before switching (defaults to `20`).
+* `WEATHER_DISPLAY_SECONDS` (optional) how long in seconds to display the weather screen when alternating with the train board (defaults to `5`).
 
 ```toml
 CIRCUITPY_WIFI_SSID = "REDACTED"
@@ -77,6 +82,12 @@ MBTA_POLL_INTERVAL_SECONDS = 30
 DISPLAY_TITLE = "MBTA Departures"
 DISPLAY_IMMINENT_TEXT = "Boarding"
 TRAIN_WARNING_SECONDS = 0
+
+NWS_STATION_ID = "KBOS"
+NWS_GRIDPOINT = "BOX/71,90"
+WEATHER_POLL_INTERVAL_SECONDS = 600
+TRAIN_DISPLAY_SECONDS = 20
+WEATHER_DISPLAY_SECONDS = 5
 ```
 
 #### Finding Your MBTA Station ID
@@ -92,6 +103,26 @@ MBTA stations are identified in the MBTA V3 API by parent station stop IDs, whic
    - Example URL for Franklin line stops: https://api-v3.mbta.com/stops?filter[route]=CR-Franklin
 2. **Find the Station ID:** Locate your station's entry in the JSON response under `"data"`. The `"id"` field (such as `"place-FB-0275"` for Franklin / Dean College or `"place-sstat"` for South Station) is your station ID.
 3. **Configure `settings.toml`:** Set `MBTA_STOP_ID = "<YOUR_STOP_ID>"` in your `settings.toml`.
+
+#### Finding Your NWS Station & Gridpoint
+
+If you want to enable the alternating weather screen (weather icon, current time, current temp, daily high/low, and precipitation probability), you need both `NWS_STATION_ID` (nearest weather station for current temperature) and `NWS_GRIDPOINT` (forecast grid cell for high/low and precipitation):
+
+1. **Find your latitude & longitude:** Right-click your location in Google Maps and copy the coordinates (e.g., `42.3601,-71.0589` for Boston).
+2. **Look up your coordinates in the NWS API:** Open the following URL in your browser:
+   ```
+   https://api.weather.gov/points/<LAT>,<LON>
+   ```
+   - Example URL for Boston: https://api.weather.gov/points/42.3601,-71.0589
+3. **Get `NWS_GRIDPOINT`:** In the JSON response under `"properties"`, combine `"gridId"`, `"gridX"`, and `"gridY"` into `"<gridId>/<gridX>,<gridY>"` (e.g., `"BOX/71,90"`).
+   - You can verify it by opening `https://api.weather.gov/gridpoints/<NWS_GRIDPOINT>/forecast` in your browser.
+4. **Get `NWS_STATION_ID`:** Open the URL listed in `"properties"."observationStations"` in your browser and find `"stationIdentifier"` under the first entry in `"features"` (the closest station, e.g., `"KBOS"` for Boston Logan).
+   - You can verify it by opening `https://api.weather.gov/stations/<NWS_STATION_ID>/observations/latest` in your browser.
+5. **Configure `settings.toml`:**
+   ```toml
+   NWS_STATION_ID = "KBOS"
+   NWS_GRIDPOINT = "BOX/71,90"
+   ```
 
 ### Install the program
 
