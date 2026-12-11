@@ -9,18 +9,18 @@ ERROR_FONT='fonts/4x6.bdf'
 WEATHER_LOW_COLOR = 0x3399FF
 WEATHER_HIGH_COLOR = 0xFF3030
 
-# Maps WeatherCondition -> (start_tile_index, frame_count) in weather.bmp (16x1008)
+# Maps WeatherCondition -> (start_tile_index, frame_count, scroll_ticks_per_frame) in weather.bmp (16x1008)
 WEATHER_ANIMATION_FRAMES = {
-    WeatherCondition.SUNNY: (0, 6),
-    WeatherCondition.PARTLY_CLOUDY: (6, 6),
-    WeatherCondition.CLOUDY: (12, 7),
-    WeatherCondition.HEAVY_CLOUDS: (19, 8),
-    WeatherCondition.RAIN: (27, 6),
-    WeatherCondition.HEAVY_RAIN: (33, 6),
-    WeatherCondition.THUNDERSTORM: (39, 6),
-    WeatherCondition.SNOW: (45, 7),
-    WeatherCondition.WINDY: (52, 7),
-    WeatherCondition.COLD: (59, 4),
+    WeatherCondition.SUNNY: (0, 6, 2),
+    WeatherCondition.PARTLY_CLOUDY: (6, 6, 3),
+    WeatherCondition.CLOUDY: (12, 7, 5),
+    WeatherCondition.HEAVY_CLOUDS: (19, 8, 4),
+    WeatherCondition.RAIN: (27, 6, 2),
+    WeatherCondition.HEAVY_RAIN: (33, 6, 2),
+    WeatherCondition.THUNDERSTORM: (39, 6, 2),
+    WeatherCondition.SNOW: (45, 7, 2),
+    WeatherCondition.WINDY: (52, 7, 2),
+    WeatherCondition.COLD: (59, 4, 5),
 }
 
 # Official MBTA Brand Guidelines hex colors
@@ -85,6 +85,7 @@ class Display:
         self._weather_tile_count = 0
         self._weather_anim_start = 0
         self._weather_anim_frames = 1
+        self._weather_anim_ticks_per_frame = 2
         self._weather_anim_step = 0
 
     def initialize(self):
@@ -226,10 +227,11 @@ class Display:
         forecast_label = self._matrix_portal.text_fields[self._weather_text_indices[4]].get("label")
         forecast_label.x = 64
 
-        start_tile, frame_count = WEATHER_ANIMATION_FRAMES.get(weather.condition, (0, 6))
+        start_tile, frame_count, ticks_per_frame = WEATHER_ANIMATION_FRAMES.get(weather.condition, (0, 6, 2))
         if start_tile != self._weather_anim_start:
             self._weather_anim_start = start_tile
             self._weather_anim_frames = frame_count
+            self._weather_anim_ticks_per_frame = ticks_per_frame
             self._weather_anim_step = 0
         tile_index = self._weather_anim_start + (self._weather_anim_step % self._weather_anim_frames)
         if tile_index < 0 or tile_index >= self._weather_tile_count:
@@ -251,7 +253,7 @@ class Display:
             time.sleep(self._text_scroll_delay)
             label.x -= 1
             scroll_tick += 1
-            if scroll_tick % 2 == 0 and self._weather_anim_frames > 1:
+            if scroll_tick % self._weather_anim_ticks_per_frame == 0 and self._weather_anim_frames > 1:
                 self._weather_anim_step = (self._weather_anim_step + 1) % self._weather_anim_frames
                 self._weather_sprite[0] = self._weather_anim_start + self._weather_anim_step
         label.x = start_x

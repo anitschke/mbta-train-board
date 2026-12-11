@@ -156,10 +156,17 @@ class Test_Display_weather(unittest.TestCase):
         self.assertFalse(display._weather_sprite_group.hidden)
         self.assertTrue(display._tLogo.hidden)
 
-        # SNOW starts at tile 45 (7 frames: 45..51)
+        # SNOW starts at tile 45 (7 frames: 45..51) at normal speed
         snow = WeatherData(28, 32, 20, 80, WeatherCondition.SNOW, short_forecast="Snow Likely")
         display.render_weather(snow, datetime(2026, 12, 11, 22, 0))
         self.assertEqual(display._weather_sprite[0], 45)
+        self.assertEqual(display._weather_anim_ticks_per_frame, 2)
+
+        # COLD starts at tile 59 (4 frames: 59..62) and animates slower
+        cold = WeatherData(10, 18, 5, 0, WeatherCondition.COLD, short_forecast="Cold")
+        display.render_weather(cold, datetime(2026, 12, 11, 22, 0))
+        self.assertEqual(display._weather_sprite[0], 59)
+        self.assertEqual(display._weather_anim_ticks_per_frame, 5)
 
     def test_format_forecast_text_and_time(self):
         sunny = WeatherData(70, 75, 55, 0, WeatherCondition.SUNNY, short_forecast="Mostly Sunny")
