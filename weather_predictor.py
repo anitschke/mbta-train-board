@@ -14,13 +14,23 @@ class WeatherCondition:
 
 
 class WeatherData:
-    def __init__(self, current_temp_f, high_temp_f, low_temp_f, precip_probability, condition, description=""):
+    def __init__(
+        self,
+        current_temp_f,
+        high_temp_f,
+        low_temp_f,
+        precip_probability,
+        condition,
+        description="",
+        short_forecast="",
+    ):
         self.current_temp_f = current_temp_f
         self.high_temp_f = high_temp_f
         self.low_temp_f = low_temp_f
         self.precip_probability = precip_probability
         self.condition = condition
         self.description = description
+        self.short_forecast = short_forecast
 
     def __str__(self):
         return self.__repr__()
@@ -29,7 +39,7 @@ class WeatherData:
         return (
             f"WeatherData(current={self.current_temp_f}F, high={self.high_temp_f}F, "
             f"low={self.low_temp_f}F, precip={self.precip_probability}%, "
-            f"condition={self.condition}, description='{self.description}')"
+            f"condition={self.condition}, short_forecast='{self.short_forecast}')"
         )
 
 
@@ -146,6 +156,7 @@ class WeatherPredictor:
             precip_probability=precip_probability,
             condition=condition,
             description=description,
+            short_forecast=forecast_desc or obs_desc,
         )
 
     @staticmethod

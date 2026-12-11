@@ -62,7 +62,7 @@ A `settings.toml` must be created inside this directory containing secrets and A
 * `NWS_GRIDPOINT` (optional) National Weather Service forecast gridpoint in `OFFICE/X,Y` format (e.g. `BOX/71,90` for Boston). See [Finding Your NWS Station & Gridpoint](#finding-your-nws-station--gridpoint) below.
 * `WEATHER_POLL_INTERVAL_SECONDS` (optional) how often in seconds to poll the NWS API for weather updates (defaults to `600`, i.e. 10 minutes).
 * `TRAIN_DISPLAY_SECONDS` (optional) minimum number of seconds to display the train screen before switching to the weather screen; finishes the current title scroll before switching (defaults to `20`).
-* `WEATHER_DISPLAY_SECONDS` (optional) how long in seconds to display the weather screen when alternating with the train board (defaults to `5`).
+* `WEATHER_DISPLAY_SECONDS` (optional) minimum number of seconds to display the weather screen when alternating with the train board; finishes the current forecast scroll before switching back (defaults to `5`).
 
 ```toml
 CIRCUITPY_WIFI_SSID = "REDACTED"

@@ -135,13 +135,6 @@ class Application:
             self._weather = self._try_method(self._weather_predictor.get_weather)
             self._last_weather_check = time.monotonic()
             self._logger.debug(f"weather: {self._weather}")
-
-    def _wait_with_button_check(self, duration_seconds):
-        end_time = time.monotonic() + duration_seconds
-        while time.monotonic() < end_time:
-            if button_up_depressed() or button_down_depressed():
-                return
-            time.sleep(0.1)
             
     def _run_loop(self):
         # _run_loop is the main event loop for the board.
@@ -216,8 +209,16 @@ class Application:
                     and not (button_up_depressed() or button_down_depressed())
                     and time.monotonic() >= self._train_display_start + self._train_display_seconds
                 ):
-                    self._try_method(self._display.render_weather, [self._weather, self._nowFcn()])
-                    self._wait_with_button_check(self._weather_display_seconds)
+                    weather_display_start = time.monotonic()
+                    while True:
+                        self._try_method(self._display.render_weather, [self._weather, self._nowFcn()])
+                        self._try_method(self._display.scroll_weather_text)
+                        if (
+                            button_up_depressed()
+                            or button_down_depressed()
+                            or time.monotonic() >= weather_display_start + self._weather_display_seconds
+                        ):
+                            break
                     self._train_display_start = None
 
 

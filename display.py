@@ -6,6 +6,9 @@ from weather_predictor import WeatherCondition
 ARRIVAL_TIMES_FONT='fonts/6x10.bdf'
 ERROR_FONT='fonts/4x6.bdf'
 
+WEATHER_LOW_COLOR = 0x3399FF
+WEATHER_HIGH_COLOR = 0xFF3030
+
 # Official MBTA Brand Guidelines hex colors
 MBTA_LINE_COLORS = {
     "green": 0x00843D,
@@ -163,7 +166,8 @@ class Display:
         self._weather_text_indices = [
             self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 3), text=" ", is_data=False),
             self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 11), text=" ", is_data=False),
-            self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 19), text=" ", is_data=False),
+            self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 19), text=" ", text_color=WEATHER_LOW_COLOR, is_data=False),
+            self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(40, 19), text=" ", text_color=WEATHER_HIGH_COLOR, is_data=False),
             self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 27), text=" ", is_data=False),
         ]
         for idx in self._weather_text_indices:
@@ -188,20 +192,38 @@ class Display:
 
         time_str = self._format_current_time(now)
         temp_str = f"{weather.current_temp_f}\u00b0F" if weather.current_temp_f is not None else "--\u00b0F"
-        high_str = str(weather.high_temp_f) if weather.high_temp_f is not None else "--"
-        low_str = str(weather.low_temp_f) if weather.low_temp_f is not None else "--"
-        hi_lo_str = f"H{high_str} L{low_str}"
-        precip_str = self._format_precip(weather.precip_probability, weather.condition)
+        low_str = f"L{weather.low_temp_f}" if weather.low_temp_f is not None else "L--"
+        high_str = f"H{weather.high_temp_f}" if weather.high_temp_f is not None else "H--"
+        forecast_str = self._format_forecast_text(weather)
 
         self._matrix_portal.set_text(time_str, self._weather_text_indices[0])
         self._matrix_portal.set_text(temp_str, self._weather_text_indices[1])
-        self._matrix_portal.set_text(hi_lo_str, self._weather_text_indices[2])
-        self._matrix_portal.set_text(precip_str, self._weather_text_indices[3])
+        self._matrix_portal.set_text(low_str, self._weather_text_indices[2])
+        self._matrix_portal.set_text(high_str, self._weather_text_indices[3])
+        self._matrix_portal.set_text(forecast_str, self._weather_text_indices[4])
+
+        forecast_label = self._matrix_portal.text_fields[self._weather_text_indices[4]].get("label")
+        forecast_label.x = 64
 
         tile_index = weather.condition
         if tile_index < 0 or tile_index >= self._weather_tile_count:
             tile_index = WeatherCondition.SUNNY
         self._weather_sprite[0] = tile_index
+
+    def scroll_weather_text(self):
+        label = self._matrix_portal.text_fields[self._weather_text_indices[4]].get("label")
+        if hasattr(label, "bounding_box") and label.bounding_box is not None:
+            text_width = label.bounding_box[2]
+        else:
+            text_width = len(getattr(label, "text", "")) * 6
+
+        start_x = 64
+        end_x = 16 - text_width
+        label.x = start_x
+        while label.x > end_x:
+            time.sleep(self._text_scroll_delay)
+            label.x -= 1
+        label.x = start_x
 
     @staticmethod
     def _format_current_time(now):
@@ -212,13 +234,14 @@ class Display:
         return f"{hour}:{now.minute:02d}{ampm}"
 
     @staticmethod
-    def _format_precip(precip_probability, condition):
-        label = "Snow" if condition == WeatherCondition.SNOW else "Rain"
-        if precip_probability is None:
-            return f"{label} --%"
-        if precip_probability >= 100:
-            return f"{label}100%"
-        return f"{label} {precip_probability}%"
+    def _format_forecast_text(weather):
+        forecast = (weather.short_forecast or weather.description or "").strip()
+        precip = weather.precip_probability
+        if precip is not None and precip > 0:
+            if forecast:
+                return f"{precip}% {forecast}"
+            return f"{precip}% Precip"
+        return forecast if forecast else " "
 
     def _initialize_error(self):
         self._error_text_index  = self._matrix_portal.add_text(text_font=ERROR_FONT, text_position=(1, 15), text_wrap=17, text="ERROR Restarting in 1min. Contact Andrew.B.Nitschke@gmail.com")

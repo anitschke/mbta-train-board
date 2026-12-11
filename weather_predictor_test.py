@@ -74,6 +74,7 @@ class Test_fetch_weather(unittest.TestCase):
         self.assertIsNotNone(weather.precip_probability)
         self.assertGreaterEqual(weather.precip_probability, 0)
         self.assertLessEqual(weather.precip_probability, 100)
+        self.assertTrue(len(weather.short_forecast) > 0)
         self.assertIn(
             weather.condition,
             [
@@ -147,6 +148,7 @@ class Test_parse_weather(unittest.TestCase):
         self.assertEqual(weather.low_temp_f, 38)
         self.assertEqual(weather.precip_probability, 70)
         self.assertEqual(weather.condition, WeatherCondition.RAIN)
+        self.assertEqual(weather.short_forecast, "Rain Likely")
 
     def test_nighttime_period_order_and_null_precip(self):
         predictor = self._create_predictor()

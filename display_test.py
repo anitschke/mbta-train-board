@@ -1,7 +1,15 @@
 from datetime import datetime
 import logging
 import unittest
-from display import Display, DisplayDependencies, MBTA_LINE_COLORS, DEFAULT_LINE_COLOR, get_line_color
+from display import (
+    Display,
+    DisplayDependencies,
+    MBTA_LINE_COLORS,
+    DEFAULT_LINE_COLOR,
+    WEATHER_HIGH_COLOR,
+    WEATHER_LOW_COLOR,
+    get_line_color,
+)
 from weather_predictor import WeatherCondition, WeatherData
 
 mock_logger = logging.getLogger("mock")
@@ -61,6 +69,8 @@ class MockDisplayIO:
 class MockLabel:
     def __init__(self):
         self.hidden = False
+        self.x = 0
+        self.text = ""
 
 
 class MockMatrixPortal:
@@ -77,6 +87,7 @@ class MockMatrixPortal:
 
     def set_text(self, val, index):
         self.set_text_calls[index] = val
+        self.text_fields[index]["label"].text = val
 
 
 class Test_get_line_color(unittest.TestCase):
@@ -127,21 +138,48 @@ class Test_Display_weather(unittest.TestCase):
             low_temp_f=31,
             precip_probability=40,
             condition=WeatherCondition.RAIN,
+            short_forecast="Chance Rain Showers",
         )
         now = datetime(2026, 12, 11, 13, 5)
         display.render_weather(weather, now)
 
         lines = [mock_portal.set_text_calls[idx] for idx in display._weather_text_indices]
-        self.assertEqual(lines, ["1:05PM", "42\u00b0F", "H48 L31", "Rain 40%"])
-        self.assertTrue(all(len(line) <= 8 for line in lines))
+        self.assertEqual(lines, ["1:05PM", "42\u00b0F", "L31", "H48", "40% Chance Rain Showers"])
+        low_field = mock_portal.text_calls[display._weather_text_indices[2]]
+        high_field = mock_portal.text_calls[display._weather_text_indices[3]]
+        self.assertEqual(low_field["text_color"], WEATHER_LOW_COLOR)
+        self.assertEqual(high_field["text_color"], WEATHER_HIGH_COLOR)
+        self.assertLess(low_field["text_position"][0], high_field["text_position"][0])
         self.assertEqual(display._weather_sprite[0], WeatherCondition.RAIN)
         self.assertFalse(display._weather_sprite_group.hidden)
         self.assertTrue(display._tLogo.hidden)
 
-    def test_render_weather_snow_100_percent_fits_8_chars(self):
-        self.assertEqual(Display._format_precip(100, WeatherCondition.SNOW), "Snow100%")
+    def test_format_forecast_text_and_time(self):
+        sunny = WeatherData(70, 75, 55, 0, WeatherCondition.SUNNY, short_forecast="Mostly Sunny")
+        self.assertEqual(Display._format_forecast_text(sunny), "Mostly Sunny")
+
+        snow = WeatherData(30, 32, 20, 80, WeatherCondition.SNOW, short_forecast="Snow Likely")
+        self.assertEqual(Display._format_forecast_text(snow), "80% Snow Likely")
+
+        empty = WeatherData(70, 75, 55, 0, WeatherCondition.SUNNY)
+        self.assertEqual(Display._format_forecast_text(empty), " ")
+
         self.assertEqual(Display._format_current_time(datetime(2026, 12, 11, 0, 9)), "12:09AM")
         self.assertEqual(Display._format_current_time(datetime(2026, 12, 11, 12, 0)), "12:00PM")
+
+    def test_scroll_weather_text(self):
+        mock_portal = MockMatrixPortal()
+        mock_displayio = MockDisplayIO()
+        deps = DisplayDependencies(mock_portal, time_conversion=None, logger=mock_logger, displayio=mock_displayio)
+        display = Display(deps, text_scroll_delay=0, train_frame_duration=0.08, title="Green Line")
+        display.initialize()
+
+        weather = WeatherData(42, 48, 31, 0, WeatherCondition.SUNNY, short_forecast="Sunny")
+        display.render_weather(weather, datetime(2026, 12, 11, 13, 5))
+        display.scroll_weather_text()
+
+        forecast_label = mock_portal.text_fields[display._weather_text_indices[4]]["label"]
+        self.assertEqual(forecast_label.x, 64)
 
 
 if __name__ == '__main__':
