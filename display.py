@@ -11,8 +11,8 @@ WEATHER_HIGH_COLOR = 0xFF3030
 
 # Maps WeatherCondition -> (start_tile_index, frame_count, scroll_ticks_per_frame) in weather.bmp (16x1008)
 WEATHER_ANIMATION_FRAMES = {
-    WeatherCondition.SUNNY: (0, 6, 2),
-    WeatherCondition.PARTLY_CLOUDY: (6, 6, 3),
+    WeatherCondition.SUNNY: (0, 6, 4),
+    WeatherCondition.PARTLY_CLOUDY: (6, 6, 4),
     WeatherCondition.CLOUDY: (12, 7, 5),
     WeatherCondition.HEAVY_CLOUDS: (19, 8, 4),
     WeatherCondition.RAIN: (27, 6, 2),
@@ -83,7 +83,7 @@ class Display:
         self._weather_sprite = None
         self._weather_sprite_group = None
         self._weather_tile_count = 0
-        self._weather_anim_start = 0
+        self._weather_anim_start = None
         self._weather_anim_frames = 1
         self._weather_anim_ticks_per_frame = 2
         self._weather_anim_step = 0

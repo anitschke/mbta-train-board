@@ -188,6 +188,13 @@ class Test_Display_weather(unittest.TestCase):
         display = Display(deps, text_scroll_delay=0, train_frame_duration=0.08, title="Green Line")
         display.initialize()
 
+        # Test SUNNY (start_tile == 0) as the very first condition rendered
+        sunny = WeatherData(70, 75, 55, 0, WeatherCondition.SUNNY, short_forecast="Sunny")
+        display.render_weather(sunny, datetime(2026, 12, 11, 13, 5))
+        self.assertEqual(display._weather_anim_frames, 6)
+        display.scroll_weather_text()
+        self.assertGreater(display._weather_anim_step, 0)
+
         weather = WeatherData(42, 48, 31, 0, WeatherCondition.RAIN, short_forecast="Rain")
         display.render_weather(weather, datetime(2026, 12, 11, 13, 5))
         display.scroll_weather_text()
