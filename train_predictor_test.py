@@ -116,7 +116,9 @@ class Test_data_source_url(unittest.TestCase):
         train_predictor = TrainPredictor(deps)
         url = train_predictor._get_data_source_url()
         self.assertIn("filter[stop]=place-FB-0275", url)
+        self.assertIn("sort=departure_time", url)
         self.assertNotIn("filter[route]", url)
+        self.assertNotIn("filter[direction_id]", url)
 
     def test_custom_stop_and_route_url(self):
         deps = TrainPredictorDependencies(network=None, datetime=None, timedelta=timedelta, nowFcn=None, mbta_api_key=None, logger=mock_logger, stop_id="place-davis", route_id="Red")
@@ -124,6 +126,21 @@ class Test_data_source_url(unittest.TestCase):
         url = train_predictor._get_data_source_url()
         self.assertIn("filter[stop]=place-davis", url)
         self.assertIn("filter[route]=Red", url)
+        self.assertNotIn("filter[direction_id]", url)
+
+    def test_direction_id_zero_url(self):
+        deps = TrainPredictorDependencies(network=None, datetime=None, timedelta=timedelta, nowFcn=None, mbta_api_key=None, logger=mock_logger, stop_id="place-alfcl", direction_id=0)
+        train_predictor = TrainPredictor(deps)
+        url = train_predictor._get_data_source_url()
+        self.assertIn("filter[stop]=place-alfcl", url)
+        self.assertIn("filter[direction_id]=0", url)
+
+    def test_direction_id_one_url(self):
+        deps = TrainPredictorDependencies(network=None, datetime=None, timedelta=timedelta, nowFcn=None, mbta_api_key=None, logger=mock_logger, stop_id="place-alfcl", direction_id=1)
+        train_predictor = TrainPredictor(deps)
+        url = train_predictor._get_data_source_url()
+        self.assertIn("filter[stop]=place-alfcl", url)
+        self.assertIn("filter[direction_id]=1", url)
 
 class Test_analyze_data(unittest.TestCase):
     def test_simple_outbound(self):
@@ -428,6 +445,14 @@ class Test_train_passing_warning(unittest.TestCase):
 
         # Train in the past -> no warning
         train = TrainArrival("mockId", datetime_from_iso_format("2025-10-22T01:59:59"), Direction.IN_BOUND)
+        warning = train_predictor.train_passing_warning(train)
+        self.assertIsNone(warning)
+
+    def test_warning_disabled_when_zero(self):
+        mock_now = mock_now_func('2025-10-22T02:00:00')
+        deps = TrainPredictorDependencies(network=None, datetime=datetime, timedelta=timedelta, nowFcn=mock_now, mbta_api_key=None, logger=mock_logger)
+        train_predictor = TrainPredictor(deps, trainWarningSeconds=0)
+        train = TrainArrival("mockId", datetime_from_iso_format("2025-10-22T02:00:30"), Direction.IN_BOUND)
         warning = train_predictor.train_passing_warning(train)
         self.assertIsNone(warning)
 

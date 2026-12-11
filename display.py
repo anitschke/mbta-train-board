@@ -21,7 +21,7 @@ class DisplayDependencies:
 # display the arrival times and the train animation when the train gets close
 # by.
 class Display:
-    def __init__(self, dependencies : DisplayDependencies, text_scroll_delay, train_frame_duration):
+    def __init__(self, dependencies : DisplayDependencies, text_scroll_delay, train_frame_duration, title="MBTA"):
         self._matrix_portal = dependencies.matrix_portal
         self._time_conversion = dependencies.time_conversion
         self._logger = dependencies.logger
@@ -29,6 +29,7 @@ class Display:
         self._mode = None
         self._text_scroll_delay = text_scroll_delay
         self._train_frame_duration = train_frame_duration
+        self._title = title
         
         self._title_text_index = None
         self._arrival_time_indices = None
@@ -103,7 +104,7 @@ class Display:
 
     def _initialize_arrival_times(self):
         self._logger.debug("initializing arrival times")
-        self._title_text_index = self._matrix_portal.add_text( text_font=ARRIVAL_TIMES_FONT, text_position=(15, 3), text="Children's Museum of Franklin", is_data=False, scrolling=True)
+        self._title_text_index = self._matrix_portal.add_text( text_font=ARRIVAL_TIMES_FONT, text_position=(15, 3), text=self._title, is_data=False, scrolling=True)
         
         self._arrival_time_indices = [
             self._matrix_portal.add_text( text_font=ARRIVAL_TIMES_FONT, text_position=(16, 11), text="?min", is_data=False),

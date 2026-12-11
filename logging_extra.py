@@ -19,8 +19,9 @@ ERROR = logging.ERROR
 CRITICAL = logging.CRITICAL
 
 class LoggerDependencies:
-    def __init__(self,  matrix_portal):
+    def __init__(self, matrix_portal, aio_feed_name=None):
         self.matrix_portal = matrix_portal
+        self.aio_feed_name = aio_feed_name
 class LogLevels:
     def __init__(self, aio_handler, print_handler):
         self.aio_handler = aio_handler
@@ -41,13 +42,17 @@ def newLogger( dependencies: LoggerDependencies, log_levels: LogLevels):
     # log infrastructure will see that we don't have a handler at that lowest
     # level and will automatically log to a StreamHandler even if we don't want
     # that.
-    logger_level = min(log_levels.aio_handler, log_levels.print_handler)
+    if dependencies.aio_feed_name:
+        logger_level = min(log_levels.aio_handler, log_levels.print_handler)
+    else:
+        logger_level = log_levels.print_handler
 
     logger = logging.getLogger('')
     logger.setLevel(logger_level)
 
-    aio_handler = AIOHandler(dependencies.matrix_portal, "cmf-train-board-logging", log_levels.aio_handler)
-    logger.addHandler(aio_handler)
+    if dependencies.aio_feed_name:
+        aio_handler = AIOHandler(dependencies.matrix_portal, dependencies.aio_feed_name, log_levels.aio_handler)
+        logger.addHandler(aio_handler)
 
     stream_handler = logging.StreamHandler()
     stream_handler.setLevel(log_levels.print_handler)

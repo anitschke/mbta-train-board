@@ -12,8 +12,10 @@ from application import Application, ApplicationDependencies
 
 matrix_portal = MatrixPortal(status_neopixel=board.NEOPIXEL)
 
+aio_feed_name = os.getenv("ADAFRUIT_AIO_FEED_NAME")
+
 log_levels = logging_extra.LogLevels(aio_handler=logging_extra.INFO, print_handler=logging_extra.DEBUG)
-logger = logging_extra.newLogger(logging_extra.LoggerDependencies(matrix_portal), log_levels)
+logger = logging_extra.newLogger(logging_extra.LoggerDependencies(matrix_portal, aio_feed_name=aio_feed_name), log_levels)
 
 mbta_api_key = os.getenv("MBTA_API_KEY")
 if mbta_api_key is None:
@@ -27,6 +29,20 @@ if mbta_stop_id is None:
 
 mbta_route_id = os.getenv("MBTA_ROUTE_ID")
 
+mbta_direction_id = os.getenv("MBTA_DIRECTION_ID")
+if mbta_direction_id is not None and str(mbta_direction_id) != "":
+    mbta_direction_id = int(mbta_direction_id)
+else:
+    mbta_direction_id = None
+
+train_warning_seconds = os.getenv("TRAIN_WARNING_SECONDS")
+if train_warning_seconds is not None and str(train_warning_seconds) != "":
+    train_warning_seconds = int(train_warning_seconds)
+else:
+    train_warning_seconds = 0
+
+display_title = os.getenv("DISPLAY_TITLE") or "MBTA"
+
 train_predictor = TrainPredictor(
     TrainPredictorDependencies(
         matrix_portal.network,
@@ -37,12 +53,13 @@ train_predictor = TrainPredictor(
         logger,
         stop_id=mbta_stop_id,
         route_id=mbta_route_id,
+        direction_id=mbta_direction_id,
     ),
-    trainWarningSeconds=60,
+    trainWarningSeconds=train_warning_seconds,
 )
 
 time_conversion = TimeConversion(TimeConversionDependencies(datetime.now))
-display = Display(DisplayDependencies(matrix_portal, time_conversion, logger), text_scroll_delay=0.1, train_frame_duration=0.08)
+display = Display(DisplayDependencies(matrix_portal, time_conversion, logger), text_scroll_delay=0.1, train_frame_duration=0.08, title=display_title)
 
 app = Application(ApplicationDependencies(matrix_portal, train_predictor, time_conversion, display, datetime.now, logger))
 

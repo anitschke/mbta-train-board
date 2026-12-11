@@ -47,10 +47,14 @@ A `settings.toml` must be created inside this directory containing secrets and A
 
 * `CIRCUITPY_WIFI_SSID` and `CIRCUITPY_WIFI_PASSWORD` need to contain the wifi SSID and password so the board can connect to wifi
 * `CIRCUITPY_WEB_API_PORT` and `CIRCUITPY_WEB_API_PASSWORD` may be set to enable access to the board over wifi, this is generally not recommended for security reasons.
-* `ADAFRUIT_AIO_USERNAME` and `ADAFRUIT_AIO_KEY` are required so it can push logs to the adafruit.io log feed and connect to the adafruit.io NTP time server so it can fetch the current time. A free account can be created at io.adafruit.com .
+* `ADAFRUIT_AIO_USERNAME` and `ADAFRUIT_AIO_KEY` are required so it can connect to the adafruit.io NTP time server to fetch the current time (and optionally push logs to an adafruit.io feed). A free account can be created at io.adafruit.com .
+* `ADAFRUIT_AIO_FEED_NAME` (optional) the Adafruit IO feed name to push board logs to (e.g. `mbta-train-board-logging`). If omitted, logs are only written to the serial console.
 * `MBTA_API_KEY` a free MBTA API key is required to avoid rate limiting issues and to ensure version compatibility of the API. See https://api-v3.mbta.com/ .  
 * `MBTA_STOP_ID` the stop ID for the MBTA station you want to monitor (e.g. `place-FB-0275` for Franklin / Dean College, `place-sstat` for South Station, `place-davis` for Davis). See [Finding Your MBTA Station ID](#finding-your-mbta-station-id) below.
 * `MBTA_ROUTE_ID` (optional) filter predictions to a specific line/route (e.g. `CR-Franklin` or `Red`).
+* `MBTA_DIRECTION_ID` (optional) filter schedules and predictions to a single direction (`0` for Outbound or `1` for Inbound in the MBTA V3 API). Filtering by direction also reduces the size of the API response.
+* `DISPLAY_TITLE` (optional) the scrolling header text shown across the top of the board (defaults to `"MBTA"`).
+* `TRAIN_WARNING_SECONDS` (optional) number of seconds before a train's arrival/departure to play the animated train sprite instead of the countdown screen (defaults to `0`, which disables automatic train animations).
 
 ```toml
 CIRCUITPY_WIFI_SSID = "REDACTED"
@@ -58,9 +62,15 @@ CIRCUITPY_WIFI_PASSWORD = "REDACTED"
 
 ADAFRUIT_AIO_USERNAME = "REDACTED"
 ADAFRUIT_AIO_KEY      = "REDACTED"
+ADAFRUIT_AIO_FEED_NAME = "mbta-train-board-logging"
 
 MBTA_API_KEY = "REDACTED"
 MBTA_STOP_ID = "place-FB-0275"
+MBTA_ROUTE_ID = "CR-Franklin"
+MBTA_DIRECTION_ID = 1
+
+DISPLAY_TITLE = "MBTA Departures"
+TRAIN_WARNING_SECONDS = 0
 ```
 
 #### Finding Your MBTA Station ID
@@ -86,7 +96,7 @@ Run `install.sh` to install all of software and dependencies like the sprite she
 
 ### Request a train
 
-You can request that the train animation can play but holding down either the up or down buttons on the board when right when then "Children's Museum of Franklin" scrolling text disappears.
+You can request that the train animation play by holding down either the up or down buttons on the board right when the scrolling header text disappears.
 
 ### Running tests
 
@@ -98,7 +108,7 @@ python -m unittest discover -p "*_test.py"
 
 ### Logs
 
-Logs for the board are pushed to [adafruit.io](https://io.adafruit.com/anitschke/feeds/cmf-train-board-logging).
+If `ADAFRUIT_AIO_FEED_NAME` is configured in `settings.toml`, logs for the board are pushed to that feed on [adafruit.io](https://io.adafruit.com/). Logs are always written to the serial console.
 
 ### Debugging
 

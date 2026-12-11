@@ -1,16 +1,16 @@
 # AGENTS.md
 
-Welcome! This document provides technical context, architecture guidelines, development conventions, and operational workflows for AI agents and human contributors working on `childrens-museum-franklin-train-board`.
+Welcome! This document provides technical context, architecture guidelines, development conventions, and operational workflows for AI agents and human contributors working on `mbta-train-board`.
 
 ---
 
 ## 1. Project Overview & Architecture
 
-`childrens-museum-franklin-train-board` is a CircuitPython application designed to run on the [Adafruit MatrixPortal S3](https://www.adafruit.com/product/5778) driving a 64x32 RGB HUB-75 LED matrix. It is deployed at the [Children's Museum of Franklin](https://www.childrensmuseumfranklin.org/) to track MBTA Franklin commuter rail trains passing by the museum's window.
+`mbta-train-board` is a CircuitPython application designed to run on the [Adafruit MatrixPortal S3](https://www.adafruit.com/product/5778) driving a 64x32 RGB HUB-75 LED matrix. Forked from `childrens-museum-franklin-train-board`, it is a general-purpose MBTA train arrival and departure board that displays upcoming commuter rail or subway times for any configured MBTA station.
 
 Its primary functions:
-1. **Live Train Arrival Tracking (Default):** Queries the MBTA V3 API (`/schedules` with predictions) for the Franklin line (`place-FB-0275`), calculates arrival time offsets relative to the museum's track position, and displays upcoming arrival times alongside scrolling museum text and an MBTA "T" logo.
-2. **Train Passing Animation:** When a train is predicted to arrive (accounting for configurable time warning lead times and standard deviation buffers), plays an animated train sprite (`train.bmp`) in the appropriate direction (inbound or outbound) across the matrix until the train passes.
+1. **Live Train Departure/Arrival Tracking (Default):** Queries the MBTA V3 API (`/schedules` with included real-time `prediction` records, sorted by `departure_time`) for a configured stop (`MBTA_STOP_ID`), optionally filtered by route (`MBTA_ROUTE_ID`) and direction (`MBTA_DIRECTION_ID`). Prefers real-time predictions (preferring `departure_time` with fallback to `arrival_time`), falls back to scheduled times, and displays upcoming times alongside configurable scrolling header text (`DISPLAY_TITLE`) and an MBTA "T" logo.
+2. **Optional Train Passing Animation:** When `TRAIN_WARNING_SECONDS > 0` and a train is within that lead time, plays an unbranded animated train sprite (`train.bmp`) in the appropriate direction (inbound or outbound) across the matrix until the train departs/passes.
 3. **Interactive Button Trigger:** When either MatrixPortal button (`BUTTON_UP` or `BUTTON_DOWN`) is held, immediately triggers the inbound or outbound train animation.
 4. **Resilience & Nightly Maintenance:**
    - Methods wrapped in `_try_method` retry on failures. If repeated failures occur (e.g., persistent network drops), an error screen is displayed and a soft reset (`supervisor.reload()`) is triggered.
@@ -19,7 +19,7 @@ Its primary functions:
 ### Hardware Target
 - **Board:** Adafruit MatrixPortal S3 (ESP32-S3)
 - **Display:** 64x32 RGB LED Matrix (HUB-75, 6mm pitch)
-- **Runtime:** CircuitPython 10.0.0 (`adafruit-circuitpython-matrixportal_m4-en_US-10.0.0` or S3 variant)
+- **Runtime:** CircuitPython 10.x (currently `adafruit-circuitpython-matrixportal_s3-en_US-10.3.1`)
 
 ---
 
@@ -31,7 +31,7 @@ Its primary functions:
 ├── application.py              # Application lifecycle, main loop, retry/recovery, state machine
 ├── display.py                  # Display driver: arrival times, scrolling text, T-logo, error screen, train sprite
 ├── buttons.py                  # Hardware button state helpers
-├── train_predictor.py          # MBTA V3 API querying, schedule/prediction processing, time offsets
+├── train_predictor.py          # MBTA V3 API querying, schedule/prediction processing, caching
 ├── train_predictor_test.py     # CPython unit tests for train predictor logic
 ├── collections_extra.py        # LimitedSizeOrderedSet and LimitedSizeOrderedDict (caching helpers)
 ├── collections_extra_test.py   # CPython unit tests for collection data structures
@@ -74,14 +74,19 @@ python3 -m unittest discover -p "*_test.py"
 ```
 
 ### Flashing & Deploying to Hardware
-1. **Prepare Secrets:** Ensure `settings.toml` exists in the repository root with valid Wi-Fi, Adafruit IO, and MBTA API credentials:
+1. **Prepare Secrets & Configuration:** Ensure `settings.toml` exists in the repository root with valid Wi-Fi, Adafruit IO, MBTA API, and display settings:
    ```toml
    CIRCUITPY_WIFI_SSID = "your_ssid"
    CIRCUITPY_WIFI_PASSWORD = "your_password"
    ADAFRUIT_AIO_USERNAME = "your_aio_username"
    ADAFRUIT_AIO_KEY = "your_aio_key"
+   ADAFRUIT_AIO_FEED_NAME = "mbta-train-board-logging"  # optional; omit to disable AIO logging
    MBTA_API_KEY = "your_mbta_api_key"
    MBTA_STOP_ID = "place-FB-0275"
+   MBTA_ROUTE_ID = "CR-Franklin"       # optional
+   MBTA_DIRECTION_ID = 1               # optional (0 = Outbound, 1 = Inbound)
+   DISPLAY_TITLE = "MBTA Departures"   # optional (defaults to "MBTA")
+   TRAIN_WARNING_SECONDS = 0           # optional (defaults to 0 / disabled)
    ```
 2. **Install CircuitPython Libraries (First-time or Update):**
    Mount the device (default path: `/run/media/anitschk/CIRCUITPY`) and run:

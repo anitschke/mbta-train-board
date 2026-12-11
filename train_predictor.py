@@ -68,7 +68,7 @@ class TrainWarning:
         return time.monotonic() > self._end_monotonic
 
 class TrainPredictorDependencies:
-    def __init__(self, network, datetime, timedelta, nowFcn, mbta_api_key, logger, stop_id="place-FB-0275", route_id=None):
+    def __init__(self, network, datetime, timedelta, nowFcn, mbta_api_key, logger, stop_id="place-FB-0275", route_id=None, direction_id=None):
         self.network = network 
         self.datetime = datetime 
         self.timedelta = timedelta
@@ -77,6 +77,7 @@ class TrainPredictorDependencies:
         self.logger = logger
         self.stop_id = stop_id
         self.route_id = route_id
+        self.direction_id = direction_id
 
 # TrainPredictor is a class for predicting upcoming train arrival and departure times
 # at an MBTA station.
@@ -93,6 +94,7 @@ class TrainPredictor:
         self._logger = dependencies.logger
         self._stop_id = dependencies.stop_id
         self._route_id = dependencies.route_id
+        self._direction_id = dependencies.direction_id
 
         self._filterResultsAfterSeconds = filterResultsAfterSeconds
         self._trainWarningOffset = self._timedelta(seconds=trainWarningSeconds)
@@ -123,13 +125,15 @@ class TrainPredictor:
         url = (
             "https://api-v3.mbta.com/schedules?"
             f"filter[stop]={self._stop_id}&"
-            "sort=arrival_time&"
+            "sort=departure_time&"
             "include=prediction&"
             "fields[schedule]=arrival_time,departure_time,direction_id&"
             "fields[prediction]=arrival_time,departure_time,direction_id"
         )
         if self._route_id:
             url += f"&filter[route]={self._route_id}"
+        if self._direction_id is not None:
+            url += f"&filter[direction_id]={self._direction_id}"
         return url
 
     # next_trains gets the next count trains sorted by expected time.
