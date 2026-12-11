@@ -188,6 +188,21 @@ class Test_Display_weather(unittest.TestCase):
         forecast_label = mock_portal.text_fields[display._weather_text_indices[4]]["label"]
         self.assertEqual(forecast_label.x, 64)
 
+    def test_render_sleep_hides_all_layers(self):
+        mock_portal = MockMatrixPortal()
+        mock_displayio = MockDisplayIO()
+        deps = DisplayDependencies(mock_portal, time_conversion=None, logger=mock_logger, displayio=mock_displayio)
+        display = Display(deps, text_scroll_delay=0, train_frame_duration=0.08, title="Green Line")
+        display.initialize()
+
+        display.render_sleep()
+
+        self.assertTrue(display._tLogo.hidden)
+        self.assertTrue(display._weather_sprite_group.hidden)
+        self.assertTrue(display._train_sprite_group.hidden)
+        for field in mock_portal.text_fields:
+            self.assertTrue(field["label"].hidden)
+
 
 if __name__ == '__main__':
     unittest.main()

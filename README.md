@@ -63,6 +63,7 @@ A `settings.toml` must be created inside this directory containing secrets and A
 * `WEATHER_POLL_INTERVAL_SECONDS` (optional) how often in seconds to poll the NWS API for weather updates (defaults to `600`, i.e. 10 minutes).
 * `TRAIN_DISPLAY_SECONDS` (optional) minimum number of seconds to display the train screen before switching to the weather screen; finishes the current title scroll before switching (defaults to `20`).
 * `WEATHER_DISPLAY_SECONDS` (optional) minimum number of seconds to display the weather screen when alternating with the train board; finishes the current forecast scroll before switching back (defaults to `5`).
+* `SLEEP_START_TIME` and `SLEEP_END_TIME` (optional) 24-hour local time (`HH:MM`, e.g. `"23:00"` and `"06:30"`) to turn off the LED display overnight. Both must be set to enable sleep mode; if either is omitted, the board stays on 24/7. Uses local `America/New_York` time with automatic Daylight Saving Time updates via the 3:00 AM NTP sync.
 
 ```toml
 CIRCUITPY_WIFI_SSID = "REDACTED"
@@ -88,6 +89,9 @@ NWS_GRIDPOINT = "BOX/71,90"
 WEATHER_POLL_INTERVAL_SECONDS = 600
 TRAIN_DISPLAY_SECONDS = 20
 WEATHER_DISPLAY_SECONDS = 5
+
+SLEEP_START_TIME = "23:00"
+SLEEP_END_TIME = "06:30"
 ```
 
 #### Finding Your MBTA Station ID

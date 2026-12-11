@@ -12,8 +12,9 @@ Its primary functions:
 1. **Live Train Departure/Arrival Tracking (Default):** Queries the MBTA V3 API (`/schedules` with included real-time `prediction` records, sorted by `departure_time`) for a configured stop (`MBTA_STOP_ID`), optionally filtered by route (`MBTA_ROUTE_ID`) and direction (`MBTA_DIRECTION_ID`). Prefers real-time predictions (preferring `departure_time` with fallback to `arrival_time`), falls back to scheduled times, and displays upcoming times alongside configurable scrolling header text (`DISPLAY_TITLE`) and an MBTA "T" logo.
 2. **Optional Weather Screen:** When `NWS_STATION_ID` and `NWS_GRIDPOINT` are configured, periodically queries the National Weather Service (NWS) API (`/stations/{id}/observations/latest` and `/gridpoints/{gridpoint}/forecast`) and alternates between the train screen and a weather screen showing a pixel-art weather icon (`weather.bmp`), current time, current temperature, daily low/high (blue/red), and a scrolling NWS short forecast.
 3. **Optional Train Passing Animation:** When `TRAIN_WARNING_SECONDS > 0` and a train is within that lead time, plays an unbranded animated train sprite (`train.bmp`) in the appropriate direction (inbound or outbound) across the matrix until the train departs/passes.
-4. **Interactive Button Trigger:** When either MatrixPortal button (`BUTTON_UP` or `BUTTON_DOWN`) is held, immediately triggers the inbound or outbound train animation.
-5. **Resilience & Nightly Maintenance:**
+4. **Optional Nighttime Sleep Mode:** When `SLEEP_START_TIME` and `SLEEP_END_TIME` (`HH:MM` 24-hour local time) are both configured, blanks all display layers and pauses MBTA/NWS API polling during the sleep window while still running the 3:00 AM nightly clock sync (handling DST transitions automatically).
+5. **Interactive Button Trigger:** When either MatrixPortal button (`BUTTON_UP` or `BUTTON_DOWN`) is held, immediately triggers the inbound or outbound train animation.
+6. **Resilience & Nightly Maintenance:**
    - Methods wrapped in `_try_method` retry on failures. If repeated failures occur (e.g., persistent network drops), an error screen is displayed and a soft reset (`supervisor.reload()`) is triggered.
    - At 3:00 AM nightly, system time resynchronizes over Adafruit IO NTP, the daily MBTA schedule ID cache is cleared (`train_predictor.clear_cache()`), and garbage collection (`gc.collect()`) runs.
 
@@ -100,6 +101,8 @@ python3 -m unittest discover -p "*_test.py"
    WEATHER_POLL_INTERVAL_SECONDS = 600 # optional (defaults to 600 / 10 minutes)
    TRAIN_DISPLAY_SECONDS = 20          # optional (defaults to 20; finishes current scroll before switching)
    WEATHER_DISPLAY_SECONDS = 5         # optional (defaults to 5)
+   SLEEP_START_TIME = "23:00"          # optional (HH:MM 24-hour local time; set with SLEEP_END_TIME)
+   SLEEP_END_TIME = "06:30"            # optional (HH:MM 24-hour local time; set with SLEEP_START_TIME)
    ```
 2. **Install CircuitPython Libraries (First-time or Update):**
    Mount the device (default path: `/run/media/anitschk/CIRCUITPY`) and run:

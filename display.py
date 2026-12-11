@@ -35,6 +35,7 @@ class DisplayMode:
     TRAIN = 2
     ERROR = 3
     WEATHER = 4
+    SLEEP = 5
 
 class DisplayDependencies:
     def __init__(self, matrix_portal, time_conversion, logger, displayio):
@@ -290,3 +291,8 @@ class Display:
 
     def render_error(self):
         self._set_mode(DisplayMode.ERROR)
+
+    def render_sleep(self):
+        if self._mode != DisplayMode.SLEEP:
+            self._logger.debug("entering sleep display mode")
+            self._set_mode(DisplayMode.SLEEP)

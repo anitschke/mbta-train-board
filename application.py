@@ -1,6 +1,7 @@
 import time
 import supervisor
 from train_predictor import Direction
+from time_conversion import is_in_sleep_window
 import gc
 from buttons import button_down_depressed, button_up_depressed
 
@@ -16,7 +17,16 @@ class ApplicationDependencies:
         self.weather_predictor = weather_predictor
 
 class Application:
-    def __init__(self, dependencies: ApplicationDependencies, poll_interval_seconds=30, weather_poll_interval_seconds=600, train_display_seconds=20, weather_display_seconds=5):
+    def __init__(
+        self,
+        dependencies: ApplicationDependencies,
+        poll_interval_seconds=30,
+        weather_poll_interval_seconds=600,
+        train_display_seconds=20,
+        weather_display_seconds=5,
+        sleep_start=None,
+        sleep_end=None,
+    ):
         self._matrix_portal  = dependencies.matrix_portal 
         self._train_predictor  = dependencies.train_predictor 
         self._time_conversion  = dependencies.time_conversion 
@@ -28,6 +38,8 @@ class Application:
         self._weather_poll_interval_seconds = weather_poll_interval_seconds
         self._train_display_seconds = train_display_seconds
         self._weather_display_seconds = weather_display_seconds
+        self._sleep_start = sleep_start
+        self._sleep_end = sleep_end
 
         self._last_train_check = None
         self._trains = [None] * NUM_TRAINS_TO_FETCH
@@ -35,6 +47,7 @@ class Application:
         self._last_weather_check = None
         self._weather = None
         self._train_display_start = None
+        self._is_sleeping = False
 
         self._last_nightly_tasks_run = time.monotonic()
 
@@ -185,6 +198,19 @@ class Application:
             
             # Now move on to regular looping behavior.
             self._nightly_tasks()
+
+            if is_in_sleep_window(self._nowFcn(), self._sleep_start, self._sleep_end):
+                if not self._is_sleeping:
+                    self._logger.info("entering sleep mode")
+                    self._is_sleeping = True
+                    self._train_display_start = None
+                self._try_method(self._display.render_sleep)
+                time.sleep(1)
+                continue
+            elif self._is_sleeping:
+                self._logger.info("waking from sleep mode")
+                self._is_sleeping = False
+
             self._try_method(self._fetch_next_trains)
             self._try_method(self._fetch_weather)
             train_warning = self._try_method(self._train_predictor.train_passing_warning, [self._trains[0]])

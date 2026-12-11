@@ -8,7 +8,7 @@ from adafruit_datetime import datetime,timedelta
 import logging_extra
 from train_predictor import TrainPredictor, TrainPredictorDependencies
 from weather_predictor import WeatherPredictor, WeatherPredictorDependencies
-from time_conversion import TimeConversion, TimeConversionDependencies
+from time_conversion import TimeConversion, TimeConversionDependencies, parse_time_of_day
 from display import Display, DisplayDependencies, get_line_color
 from application import Application, ApplicationDependencies
 
@@ -74,6 +74,9 @@ if weather_display_seconds is not None and str(weather_display_seconds) != "":
 else:
     weather_display_seconds = 5
 
+sleep_start = parse_time_of_day(os.getenv("SLEEP_START_TIME"))
+sleep_end = parse_time_of_day(os.getenv("SLEEP_END_TIME"))
+
 train_predictor = TrainPredictor(
     TrainPredictorDependencies(
         matrix_portal.network,
@@ -123,6 +126,8 @@ app = Application(
     weather_poll_interval_seconds=weather_poll_interval_seconds,
     train_display_seconds=train_display_seconds,
     weather_display_seconds=weather_display_seconds,
+    sleep_start=sleep_start,
+    sleep_end=sleep_end,
 )
 
 app.run()
