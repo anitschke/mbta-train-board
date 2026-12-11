@@ -226,7 +226,7 @@ Thanks to the MBTA for your [excellent API documentation for the V3 API](https:/
 
 I want to thank Enrique Gamboa for his [Medium article](https://jegamboafuentes.medium.com/i-created-my-own-subway-arrival-board-with-real-time-data-to-dont-miss-my-train-anymore-28bfded312c0) and [GitHub repo](https://github.com/jegamboafuentes/Train_schedule_board) for a very similar train arrival time board that also used the MBTA API. They served as a major form of inspiration when I was working on this project.
 
-The weather icon sprite sheet (`weather.bmp`) is sourced from Adafruit's MIT-licensed [Weather Display Matrix](https://github.com/adafruit/Adafruit_Learning_System_Guides/tree/main/Weather_Display_Matrix) guide.
+The animated weather icon sprite sheet (`weather.bmp`) is built from [TwoJYou's Pixel Art Icon Pack](https://twojyou.itch.io/pixel-art-icon-pack).
 
 ## References
 

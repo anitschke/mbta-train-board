@@ -78,15 +78,16 @@ class Test_fetch_weather(unittest.TestCase):
         self.assertIn(
             weather.condition,
             [
-                WeatherCondition.CLEAR,
+                WeatherCondition.SUNNY,
                 WeatherCondition.PARTLY_CLOUDY,
-                WeatherCondition.SCATTERED_CLOUDS,
                 WeatherCondition.CLOUDY,
-                WeatherCondition.SHOWERS,
+                WeatherCondition.HEAVY_CLOUDS,
                 WeatherCondition.RAIN,
+                WeatherCondition.HEAVY_RAIN,
                 WeatherCondition.THUNDERSTORM,
                 WeatherCondition.SNOW,
-                WeatherCondition.FOG,
+                WeatherCondition.WINDY,
+                WeatherCondition.COLD,
             ],
         )
 
@@ -185,7 +186,7 @@ class Test_parse_weather(unittest.TestCase):
         self.assertEqual(weather.high_temp_f, 44)
         self.assertEqual(weather.low_temp_f, 28)
         self.assertEqual(weather.precip_probability, 0)
-        self.assertEqual(weather.condition, WeatherCondition.CLEAR)
+        self.assertEqual(weather.condition, WeatherCondition.SUNNY)
         self.assertFalse(weather.is_daytime)
 
     def test_null_observation_temp_falls_back_to_forecast(self):
@@ -228,13 +229,15 @@ class Test_parse_weather(unittest.TestCase):
         classify = WeatherPredictor._classify_condition
         self.assertEqual(classify("Thunderstorm"), WeatherCondition.THUNDERSTORM)
         self.assertEqual(classify("Snow Showers"), WeatherCondition.SNOW)
-        self.assertEqual(classify("Light Drizzle"), WeatherCondition.SHOWERS)
-        self.assertEqual(classify("Light Rain"), WeatherCondition.RAIN)
-        self.assertEqual(classify("Patchy Fog"), WeatherCondition.FOG)
-        self.assertEqual(classify("Scattered Clouds"), WeatherCondition.SCATTERED_CLOUDS)
+        self.assertEqual(classify("Heavy Rain"), WeatherCondition.HEAVY_RAIN)
+        self.assertEqual(classify("Light Drizzle"), WeatherCondition.RAIN)
+        self.assertEqual(classify("Breezy"), WeatherCondition.WINDY)
+        self.assertEqual(classify("Frost"), WeatherCondition.COLD)
+        self.assertEqual(classify("Patchy Fog"), WeatherCondition.HEAVY_CLOUDS)
+        self.assertEqual(classify("Overcast"), WeatherCondition.HEAVY_CLOUDS)
         self.assertEqual(classify("Partly Cloudy"), WeatherCondition.PARTLY_CLOUDY)
-        self.assertEqual(classify("Overcast"), WeatherCondition.CLOUDY)
-        self.assertEqual(classify("Sunny"), WeatherCondition.CLEAR)
+        self.assertEqual(classify("Mostly Cloudy"), WeatherCondition.CLOUDY)
+        self.assertEqual(classify("Sunny"), WeatherCondition.SUNNY)
 
     def test_http_error_raises_runtime_error(self):
         stub = MockStubNetwork(

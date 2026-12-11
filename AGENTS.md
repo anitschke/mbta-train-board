@@ -50,7 +50,7 @@ Its primary functions:
 ├── fonts/                      # BDF bitmap fonts (e.g. 4x6.bdf, 6x10.bdf)
 ├── background.bmp              # MBTA "T" logo graphic asset
 ├── train.bmp                   # Sprite sheet for train animation
-├── weather.bmp                 # Adafruit 32x144 sprite sheet of 16x16 day/night weather icons (MIT)
+├── weather.bmp                 # 16x1008 animated sprite sheet of 10 16x16 weather icons (TwoJYou's Pixel Art Icon Pack)
 └── testdata/                   # Test fixtures/data (e.g., recorded MBTA API JSON responses)
 ```
 

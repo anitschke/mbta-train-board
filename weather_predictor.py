@@ -1,18 +1,19 @@
 import gc
 
 
-# WeatherCondition maps NWS weather descriptions to row indices in Adafruit's
-# 32x144 weather.bmp sprite sheet (16x16 tiles, col 0 = day, col 1 = night).
+# WeatherCondition maps NWS weather descriptions to animated weather icons
+# in weather.bmp (16x1008 vertical sprite strip, 2JU's Pixel Art Icon Pack).
 class WeatherCondition:
-    CLEAR = 0
+    SUNNY = 0
     PARTLY_CLOUDY = 1
-    SCATTERED_CLOUDS = 2
-    CLOUDY = 3
-    SHOWERS = 4
-    RAIN = 5
+    CLOUDY = 2
+    HEAVY_CLOUDS = 3
+    RAIN = 4
+    HEAVY_RAIN = 5
     THUNDERSTORM = 6
     SNOW = 7
-    FOG = 8
+    WINDY = 8
+    COLD = 9
 
 
 class WeatherData:
@@ -181,21 +182,24 @@ class WeatherPredictor:
             or "freezing" in text
         ):
             return WeatherCondition.SNOW
-        if "shower" in text or "drizzle" in text:
-            return WeatherCondition.SHOWERS
-        if "rain" in text:
+        if "heavy rain" in text or "downpour" in text:
+            return WeatherCondition.HEAVY_RAIN
+        if "rain" in text or "shower" in text or "drizzle" in text:
             return WeatherCondition.RAIN
-        if "fog" in text or "mist" in text or "haze" in text or "smoke" in text:
-            return WeatherCondition.FOG
-        if "scattered" in text:
-            return WeatherCondition.SCATTERED_CLOUDS
+        if "wind" in text or "breezy" in text or "gust" in text:
+            return WeatherCondition.WINDY
+        if "cold" in text or "frigid" in text or "frost" in text:
+            return WeatherCondition.COLD
+        if "overcast" in text or "fog" in text or "mist" in text or "haze" in text or "smoke" in text:
+            return WeatherCondition.HEAVY_CLOUDS
         if (
             "partly" in text
             or "mostly sunny" in text
             or "mostly clear" in text
             or "few clouds" in text
+            or "scattered" in text
         ):
             return WeatherCondition.PARTLY_CLOUDY
-        if "cloud" in text or "overcast" in text:
+        if "cloud" in text:
             return WeatherCondition.CLOUDY
-        return WeatherCondition.CLEAR
+        return WeatherCondition.SUNNY
