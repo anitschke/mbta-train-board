@@ -4,8 +4,9 @@ class TimeConversionDependencies:
 
 
 class TimeConversion:
-    def __init__(self, dependencies: TimeConversionDependencies):
+    def __init__(self, dependencies: TimeConversionDependencies, imminent_text="Boarding"):
         self._nowFcn = dependencies.nowFcn
+        self._imminent_text = imminent_text
 
     # relative_time_from_now converts a datetime into a human readable time
     # relative to the current time. For example "1h 25min".
@@ -18,7 +19,7 @@ class TimeConversion:
         time_in_seconds = (train_time-now).total_seconds()
 
         if time_in_seconds <= 60:
-            return "Arriving"
+            return self._imminent_text
 
         # I debated if I should use round, floor or ceil here. The MBTA best
         # practices page https://www.mbta.com/developers/v3-api/best-practices

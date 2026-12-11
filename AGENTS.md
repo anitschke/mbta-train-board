@@ -87,7 +87,9 @@ python3 -m unittest discover -p "*_test.py"
    MBTA_ROUTE_ID = "CR-Franklin"       # optional
    MBTA_DIRECTION_ID = 1               # optional (0 = Outbound, 1 = Inbound)
    MBTA_LINE_COLOR = "purple"          # optional ("green", "red", "orange", "blue", "purple", "silver"; defaults to "purple")
+   MBTA_POLL_INTERVAL_SECONDS = 30     # optional (defaults to 30)
    DISPLAY_TITLE = "MBTA Departures"   # optional (defaults to "MBTA")
+   DISPLAY_IMMINENT_TEXT = "Boarding" # optional (defaults to "Boarding")
    TRAIN_WARNING_SECONDS = 0           # optional (defaults to 0 / disabled)
    ```
 2. **Install CircuitPython Libraries (First-time or Update):**

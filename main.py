@@ -43,7 +43,14 @@ else:
     train_warning_seconds = 0
 
 display_title = os.getenv("DISPLAY_TITLE") or "MBTA"
+display_imminent_text = os.getenv("DISPLAY_IMMINENT_TEXT") or "Boarding"
 line_color = get_line_color(os.getenv("MBTA_LINE_COLOR"), logger=logger)
+
+poll_interval_seconds = os.getenv("MBTA_POLL_INTERVAL_SECONDS")
+if poll_interval_seconds is not None and str(poll_interval_seconds) != "":
+    poll_interval_seconds = int(poll_interval_seconds)
+else:
+    poll_interval_seconds = 30
 
 train_predictor = TrainPredictor(
     TrainPredictorDependencies(
@@ -60,7 +67,7 @@ train_predictor = TrainPredictor(
     trainWarningSeconds=train_warning_seconds,
 )
 
-time_conversion = TimeConversion(TimeConversionDependencies(datetime.now))
+time_conversion = TimeConversion(TimeConversionDependencies(datetime.now), imminent_text=display_imminent_text)
 display = Display(
     DisplayDependencies(matrix_portal, time_conversion, logger, displayio),
     text_scroll_delay=0.1,
@@ -69,6 +76,9 @@ display = Display(
     line_color=line_color,
 )
 
-app = Application(ApplicationDependencies(matrix_portal, train_predictor, time_conversion, display, datetime.now, logger))
+app = Application(
+    ApplicationDependencies(matrix_portal, train_predictor, time_conversion, display, datetime.now, logger),
+    poll_interval_seconds=poll_interval_seconds,
+)
 
 app.run()

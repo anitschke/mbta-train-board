@@ -15,13 +15,14 @@ class ApplicationDependencies:
         self.logger = logger
 
 class Application:
-    def __init__(self, dependencies: ApplicationDependencies ):
+    def __init__(self, dependencies: ApplicationDependencies, poll_interval_seconds=30):
         self._matrix_portal  = dependencies.matrix_portal 
         self._train_predictor  = dependencies.train_predictor 
         self._time_conversion  = dependencies.time_conversion 
         self._display = dependencies.display
         self._nowFcn = dependencies.nowFcn
         self._logger = dependencies.logger
+        self._poll_interval_seconds = poll_interval_seconds
 
         self._last_train_check = None
         self._trains = [None] * NUM_TRAINS_TO_FETCH
@@ -111,7 +112,7 @@ class Application:
         # five seconds. When you use a free API key the MBTA API has a rate
         # limit of 1000 requests a minute. So a request every 5 seconds
         # shouldn't give us any issues.
-        if self._last_train_check is None or time.monotonic() > self._last_train_check + 5:
+        if self._last_train_check is None or time.monotonic() > self._last_train_check + self._poll_interval_seconds:
             self._logger.debug("fetching trains")
             self._trains = self._try_method(self._train_predictor.next_trains, [NUM_TRAINS_TO_FETCH])
             self._last_train_check  = time.monotonic()
