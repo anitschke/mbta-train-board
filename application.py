@@ -211,9 +211,18 @@ class Application:
                 self._logger.info("waking from sleep mode")
                 self._is_sleeping = False
 
-            self._try_method(self._fetch_next_trains)
-            self._try_method(self._fetch_weather)
-            train_warning = self._try_method(self._train_predictor.train_passing_warning, [self._trains[0]])
+            show_trains = self._train_display_seconds > 0
+            show_weather = self._weather_predictor is not None and self._weather_display_seconds > 0
+
+            if show_trains:
+                self._try_method(self._fetch_next_trains)
+            if show_weather:
+                self._try_method(self._fetch_weather)
+
+            train_warning = None
+            if show_trains:
+                train_warning = self._try_method(self._train_predictor.train_passing_warning, [self._trains[0]])
+
             if train_warning is not None:
                 # If we know is a train is approaching and we are showing the
                 # train animation warning we want to keep playing that warning
@@ -226,14 +235,21 @@ class Application:
                 self._try_method(self._train_predictor.mark_train_arrived, [self._trains[0]])
                 self._logger.info(f"train arrived '{self._trains[0].schedule_id}'")
             else:
-                if self._train_display_start is None:
-                    self._train_display_start = time.monotonic()
-                self._try_method(self._display.render_arrival_times, [self._trains])
-                self._try_method(self._display.scroll_text)
+                if show_trains:
+                    if self._train_display_start is None:
+                        self._train_display_start = time.monotonic()
+                    self._try_method(self._display.render_arrival_times, [self._trains])
+                    self._try_method(self._display.scroll_text)
+
+                weather_ready = show_weather and self._weather is not None
+                train_time_elapsed = (
+                    not show_trains
+                    or time.monotonic() >= self._train_display_start + self._train_display_seconds
+                )
                 if (
-                    self._weather is not None
+                    weather_ready
                     and not (button_up_depressed() or button_down_depressed())
-                    and time.monotonic() >= self._train_display_start + self._train_display_seconds
+                    and train_time_elapsed
                 ):
                     weather_display_start = time.monotonic()
                     while True:
@@ -246,5 +262,7 @@ class Application:
                         ):
                             break
                     self._train_display_start = None
+                elif not show_trains and not weather_ready:
+                    time.sleep(0.1)
 
 

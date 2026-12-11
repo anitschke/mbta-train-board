@@ -99,8 +99,8 @@ python3 -m unittest discover -p "*_test.py"
    NWS_STATION_ID = "KBOS"             # optional; set with NWS_GRIDPOINT to enable weather screen
    NWS_GRIDPOINT = "BOX/71,90"         # optional; NWS office/gridX,gridY
    WEATHER_POLL_INTERVAL_SECONDS = 600 # optional (defaults to 600 / 10 minutes)
-   TRAIN_DISPLAY_SECONDS = 20          # optional (defaults to 20; finishes current scroll before switching)
-   WEATHER_DISPLAY_SECONDS = 5         # optional (defaults to 5)
+   TRAIN_DISPLAY_SECONDS = 20          # optional (defaults to 20; finishes current scroll; 0 skips trains)
+   WEATHER_DISPLAY_SECONDS = 5         # optional (defaults to 5; finishes current scroll; 0 skips weather)
    SLEEP_START_TIME = "23:00"          # optional (HH:MM 24-hour local time; set with SLEEP_END_TIME)
    SLEEP_END_TIME = "06:30"            # optional (HH:MM 24-hour local time; set with SLEEP_START_TIME)
    ```

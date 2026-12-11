@@ -61,8 +61,8 @@ A `settings.toml` must be created inside this directory containing secrets and A
 * `NWS_STATION_ID` (optional) National Weather Service observation station ID (e.g. `KBOS` for Boston Logan). Must be set alongside `NWS_GRIDPOINT` to enable the alternating weather screen.
 * `NWS_GRIDPOINT` (optional) National Weather Service forecast gridpoint in `OFFICE/X,Y` format (e.g. `BOX/71,90` for Boston). See [Finding Your NWS Station & Gridpoint](#finding-your-nws-station--gridpoint) below.
 * `WEATHER_POLL_INTERVAL_SECONDS` (optional) how often in seconds to poll the NWS API for weather updates (defaults to `600`, i.e. 10 minutes).
-* `TRAIN_DISPLAY_SECONDS` (optional) minimum number of seconds to display the train screen before switching to the weather screen; finishes the current title scroll before switching (defaults to `20`).
-* `WEATHER_DISPLAY_SECONDS` (optional) minimum number of seconds to display the weather screen when alternating with the train board; finishes the current forecast scroll before switching back (defaults to `5`).
+* `TRAIN_DISPLAY_SECONDS` (optional) minimum number of seconds to display the train screen before switching to the weather screen; finishes the current title scroll before switching (defaults to `20`; set to `0` to skip the train screen completely).
+* `WEATHER_DISPLAY_SECONDS` (optional) minimum number of seconds to display the weather screen when alternating with the train board; finishes the current forecast scroll before switching back (defaults to `5`; set to `0` to skip the weather screen completely).
 * `SLEEP_START_TIME` and `SLEEP_END_TIME` (optional) 24-hour local time (`HH:MM`, e.g. `"23:00"` and `"06:30"`) to turn off the LED display overnight. Both must be set to enable sleep mode; if either is omitted, the board stays on 24/7. Uses local `America/New_York` time with automatic Daylight Saving Time updates via the 3:00 AM NTP sync.
 
 ```toml
