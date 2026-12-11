@@ -160,15 +160,15 @@ class Display:
 
     def _initialize_weather(self):
         self._logger.debug("initializing weather")
-        ICON_WIDTH = 15
-        ICON_HEIGHT = 32
+        ICON_WIDTH = 16
+        ICON_HEIGHT = 16
 
         self._weather_text_indices = [
             self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 3), text=" ", is_data=False),
             self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 11), text=" ", is_data=False),
             self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 19), text=" ", text_color=WEATHER_LOW_COLOR, is_data=False),
             self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(40, 19), text=" ", text_color=WEATHER_HIGH_COLOR, is_data=False),
-            self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(16, 27), text=" ", is_data=False),
+            self._matrix_portal.add_text(text_font=ARRIVAL_TIMES_FONT, text_position=(0, 27), text=" ", is_data=False),
         ]
         for idx in self._weather_text_indices:
             self._set_text_hidden(idx, True)
@@ -180,8 +180,11 @@ class Display:
             tile_width=ICON_WIDTH,
             tile_height=ICON_HEIGHT,
         )
-        self._weather_tile_count = int(bitmap.height / ICON_HEIGHT)
+        cols = int(bitmap.width / ICON_WIDTH)
+        rows = int(bitmap.height / ICON_HEIGHT)
+        self._weather_tile_count = cols * rows
         self._weather_sprite_group = self._displayio.Group()
+        self._weather_sprite_group.y = 3
         self._weather_sprite_group.append(self._weather_sprite)
         self._weather_sprite_group.hidden = True
         self._matrix_portal.display.root_group.append(self._weather_sprite_group)
@@ -205,9 +208,10 @@ class Display:
         forecast_label = self._matrix_portal.text_fields[self._weather_text_indices[4]].get("label")
         forecast_label.x = 64
 
-        tile_index = weather.condition
+        column = 0 if weather.is_daytime else 1
+        tile_index = (weather.condition * 2) + column
         if tile_index < 0 or tile_index >= self._weather_tile_count:
-            tile_index = WeatherCondition.SUNNY
+            tile_index = WeatherCondition.CLEAR
         self._weather_sprite[0] = tile_index
 
     def scroll_weather_text(self):
@@ -218,7 +222,7 @@ class Display:
             text_width = len(getattr(label, "text", "")) * 6
 
         start_x = 64
-        end_x = 16 - text_width
+        end_x = -text_width
         label.x = start_x
         while label.x > end_x:
             time.sleep(self._text_scroll_delay)
@@ -236,11 +240,6 @@ class Display:
     @staticmethod
     def _format_forecast_text(weather):
         forecast = (weather.short_forecast or weather.description or "").strip()
-        precip = weather.precip_probability
-        if precip is not None and precip > 0:
-            if forecast:
-                return f"{precip}% {forecast}"
-            return f"{precip}% Precip"
         return forecast if forecast else " "
 
     def _initialize_error(self):

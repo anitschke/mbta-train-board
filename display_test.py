@@ -28,7 +28,8 @@ class MockBitmap:
     def __init__(self, path):
         self.path = path
         self.pixel_shader = MockPalette()
-        self.height = 256 if "weather" in path else 32
+        self.width = 32 if "weather" in path else 64
+        self.height = 144 if "weather" in path else 32
 
 
 class MockTileGrid:
@@ -144,24 +145,30 @@ class Test_Display_weather(unittest.TestCase):
         display.render_weather(weather, now)
 
         lines = [mock_portal.set_text_calls[idx] for idx in display._weather_text_indices]
-        self.assertEqual(lines, ["1:05PM", "42\u00b0F", "L31", "H48", "40% Chance Rain Showers"])
+        self.assertEqual(lines, ["1:05PM", "42\u00b0F", "L31", "H48", "Chance Rain Showers"])
         low_field = mock_portal.text_calls[display._weather_text_indices[2]]
         high_field = mock_portal.text_calls[display._weather_text_indices[3]]
         self.assertEqual(low_field["text_color"], WEATHER_LOW_COLOR)
         self.assertEqual(high_field["text_color"], WEATHER_HIGH_COLOR)
         self.assertLess(low_field["text_position"][0], high_field["text_position"][0])
-        self.assertEqual(display._weather_sprite[0], WeatherCondition.RAIN)
+        # Daytime RAIN -> row 5 * 2 + 0 = 10
+        self.assertEqual(display._weather_sprite[0], 10)
         self.assertFalse(display._weather_sprite_group.hidden)
         self.assertTrue(display._tLogo.hidden)
 
+        # Nighttime CLEAR -> row 0 * 2 + 1 = 1
+        night_clear = WeatherData(35, 48, 31, 0, WeatherCondition.CLEAR, short_forecast="Clear", is_daytime=False)
+        display.render_weather(night_clear, datetime(2026, 12, 11, 22, 0))
+        self.assertEqual(display._weather_sprite[0], 1)
+
     def test_format_forecast_text_and_time(self):
-        sunny = WeatherData(70, 75, 55, 0, WeatherCondition.SUNNY, short_forecast="Mostly Sunny")
+        sunny = WeatherData(70, 75, 55, 0, WeatherCondition.CLEAR, short_forecast="Mostly Sunny")
         self.assertEqual(Display._format_forecast_text(sunny), "Mostly Sunny")
 
         snow = WeatherData(30, 32, 20, 80, WeatherCondition.SNOW, short_forecast="Snow Likely")
-        self.assertEqual(Display._format_forecast_text(snow), "80% Snow Likely")
+        self.assertEqual(Display._format_forecast_text(snow), "Snow Likely")
 
-        empty = WeatherData(70, 75, 55, 0, WeatherCondition.SUNNY)
+        empty = WeatherData(70, 75, 55, 0, WeatherCondition.CLEAR)
         self.assertEqual(Display._format_forecast_text(empty), " ")
 
         self.assertEqual(Display._format_current_time(datetime(2026, 12, 11, 0, 9)), "12:09AM")
@@ -174,7 +181,7 @@ class Test_Display_weather(unittest.TestCase):
         display = Display(deps, text_scroll_delay=0, train_frame_duration=0.08, title="Green Line")
         display.initialize()
 
-        weather = WeatherData(42, 48, 31, 0, WeatherCondition.SUNNY, short_forecast="Sunny")
+        weather = WeatherData(42, 48, 31, 0, WeatherCondition.CLEAR, short_forecast="Sunny")
         display.render_weather(weather, datetime(2026, 12, 11, 13, 5))
         display.scroll_weather_text()
 

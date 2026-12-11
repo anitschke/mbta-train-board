@@ -10,7 +10,7 @@ Welcome! This document provides technical context, architecture guidelines, deve
 
 Its primary functions:
 1. **Live Train Departure/Arrival Tracking (Default):** Queries the MBTA V3 API (`/schedules` with included real-time `prediction` records, sorted by `departure_time`) for a configured stop (`MBTA_STOP_ID`), optionally filtered by route (`MBTA_ROUTE_ID`) and direction (`MBTA_DIRECTION_ID`). Prefers real-time predictions (preferring `departure_time` with fallback to `arrival_time`), falls back to scheduled times, and displays upcoming times alongside configurable scrolling header text (`DISPLAY_TITLE`) and an MBTA "T" logo.
-2. **Optional Weather Screen:** When `NWS_STATION_ID` and `NWS_GRIDPOINT` are configured, periodically queries the National Weather Service (NWS) API (`/stations/{id}/observations/latest` and `/gridpoints/{gridpoint}/forecast`) and alternates between the train screen and a weather screen showing a pixel-art weather icon (`weather.bmp`), current time, current temperature, daily low/high (blue/red), and a scrolling NWS short forecast (with precipitation probability when > 0%).
+2. **Optional Weather Screen:** When `NWS_STATION_ID` and `NWS_GRIDPOINT` are configured, periodically queries the National Weather Service (NWS) API (`/stations/{id}/observations/latest` and `/gridpoints/{gridpoint}/forecast`) and alternates between the train screen and a weather screen showing a pixel-art weather icon (`weather.bmp`), current time, current temperature, daily low/high (blue/red), and a scrolling NWS short forecast.
 3. **Optional Train Passing Animation:** When `TRAIN_WARNING_SECONDS > 0` and a train is within that lead time, plays an unbranded animated train sprite (`train.bmp`) in the appropriate direction (inbound or outbound) across the matrix until the train departs/passes.
 4. **Interactive Button Trigger:** When either MatrixPortal button (`BUTTON_UP` or `BUTTON_DOWN`) is held, immediately triggers the inbound or outbound train animation.
 5. **Resilience & Nightly Maintenance:**
@@ -49,7 +49,7 @@ Its primary functions:
 ├── fonts/                      # BDF bitmap fonts (e.g. 4x6.bdf, 6x10.bdf)
 ├── background.bmp              # MBTA "T" logo graphic asset
 ├── train.bmp                   # Sprite sheet for train animation
-├── weather.bmp                 # Sprite sheet of 8 15x32 weather icons
+├── weather.bmp                 # Adafruit 32x144 sprite sheet of 16x16 day/night weather icons (MIT)
 └── testdata/                   # Test fixtures/data (e.g., recorded MBTA API JSON responses)
 ```
 

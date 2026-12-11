@@ -1,16 +1,18 @@
 import gc
 
 
-# WeatherCondition maps NWS weather descriptions to tile indices in weather.bmp.
+# WeatherCondition maps NWS weather descriptions to row indices in Adafruit's
+# 32x144 weather.bmp sprite sheet (16x16 tiles, col 0 = day, col 1 = night).
 class WeatherCondition:
-    SUNNY = 0
+    CLEAR = 0
     PARTLY_CLOUDY = 1
-    CLOUDY = 2
-    RAIN = 3
-    SNOW = 4
-    THUNDERSTORM = 5
-    FOG = 6
-    WINDY = 7
+    SCATTERED_CLOUDS = 2
+    CLOUDY = 3
+    SHOWERS = 4
+    RAIN = 5
+    THUNDERSTORM = 6
+    SNOW = 7
+    FOG = 8
 
 
 class WeatherData:
@@ -23,6 +25,7 @@ class WeatherData:
         condition,
         description="",
         short_forecast="",
+        is_daytime=True,
     ):
         self.current_temp_f = current_temp_f
         self.high_temp_f = high_temp_f
@@ -31,6 +34,7 @@ class WeatherData:
         self.condition = condition
         self.description = description
         self.short_forecast = short_forecast
+        self.is_daytime = is_daytime
 
     def __str__(self):
         return self.__repr__()
@@ -130,8 +134,11 @@ class WeatherPredictor:
 
         precip_probability = 0
         forecast_desc = ""
+        is_daytime = True
         if periods:
             first_period = periods[0]
+            if first_period.get("isDaytime") is not None:
+                is_daytime = bool(first_period.get("isDaytime"))
             if current_temp_f is None and first_period.get("temperature") is not None:
                 temp = first_period.get("temperature")
                 if first_period.get("temperatureUnit") == "C":
@@ -157,6 +164,7 @@ class WeatherPredictor:
             condition=condition,
             description=description,
             short_forecast=forecast_desc or obs_desc,
+            is_daytime=is_daytime,
         )
 
     @staticmethod
@@ -173,20 +181,21 @@ class WeatherPredictor:
             or "freezing" in text
         ):
             return WeatherCondition.SNOW
-        if "rain" in text or "shower" in text or "drizzle" in text:
+        if "shower" in text or "drizzle" in text:
+            return WeatherCondition.SHOWERS
+        if "rain" in text:
             return WeatherCondition.RAIN
         if "fog" in text or "mist" in text or "haze" in text or "smoke" in text:
             return WeatherCondition.FOG
-        if "wind" in text or "breezy" in text or "gust" in text:
-            return WeatherCondition.WINDY
+        if "scattered" in text:
+            return WeatherCondition.SCATTERED_CLOUDS
         if (
             "partly" in text
             or "mostly sunny" in text
             or "mostly clear" in text
             or "few clouds" in text
-            or "scattered" in text
         ):
             return WeatherCondition.PARTLY_CLOUDY
         if "cloud" in text or "overcast" in text:
             return WeatherCondition.CLOUDY
-        return WeatherCondition.SUNNY
+        return WeatherCondition.CLEAR
