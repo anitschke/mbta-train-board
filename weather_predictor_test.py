@@ -87,7 +87,6 @@ class Test_fetch_weather(unittest.TestCase):
                 WeatherCondition.THUNDERSTORM,
                 WeatherCondition.SNOW,
                 WeatherCondition.WINDY,
-                WeatherCondition.COLD,
             ],
         )
 
@@ -232,7 +231,6 @@ class Test_parse_weather(unittest.TestCase):
         self.assertEqual(classify("Heavy Rain"), WeatherCondition.HEAVY_RAIN)
         self.assertEqual(classify("Light Drizzle"), WeatherCondition.RAIN)
         self.assertEqual(classify("Breezy"), WeatherCondition.WINDY)
-        self.assertEqual(classify("Frost"), WeatherCondition.COLD)
         self.assertEqual(classify("Patchy Fog"), WeatherCondition.HEAVY_CLOUDS)
         self.assertEqual(classify("Overcast"), WeatherCondition.HEAVY_CLOUDS)
         self.assertEqual(classify("Partly Cloudy"), WeatherCondition.PARTLY_CLOUDY)

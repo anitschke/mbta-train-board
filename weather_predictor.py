@@ -13,7 +13,6 @@ class WeatherCondition:
     THUNDERSTORM = 6
     SNOW = 7
     WINDY = 8
-    COLD = 9
 
 
 class WeatherData:
@@ -188,8 +187,6 @@ class WeatherPredictor:
             return WeatherCondition.RAIN
         if "wind" in text or "breezy" in text or "gust" in text:
             return WeatherCondition.WINDY
-        if "cold" in text or "frigid" in text or "frost" in text:
-            return WeatherCondition.COLD
         if "overcast" in text or "fog" in text or "mist" in text or "haze" in text or "smoke" in text:
             return WeatherCondition.HEAVY_CLOUDS
         if (

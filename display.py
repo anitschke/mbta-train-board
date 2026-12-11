@@ -9,7 +9,7 @@ ERROR_FONT='fonts/4x6.bdf'
 WEATHER_LOW_COLOR = 0x3399FF
 WEATHER_HIGH_COLOR = 0xFF3030
 
-# Maps WeatherCondition -> (start_tile_index, frame_count, scroll_ticks_per_frame) in weather.bmp (16x1008)
+# Maps WeatherCondition -> (start_tile_index, frame_count, scroll_ticks_per_frame) in weather.bmp (16x944)
 WEATHER_ANIMATION_FRAMES = {
     WeatherCondition.SUNNY: (0, 6, 4),
     WeatherCondition.PARTLY_CLOUDY: (6, 6, 4),
@@ -20,7 +20,6 @@ WEATHER_ANIMATION_FRAMES = {
     WeatherCondition.THUNDERSTORM: (39, 6, 2),
     WeatherCondition.SNOW: (45, 7, 2),
     WeatherCondition.WINDY: (52, 7, 2),
-    WeatherCondition.COLD: (59, 4, 5),
 }
 
 # Official MBTA Brand Guidelines hex colors

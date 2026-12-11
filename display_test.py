@@ -29,7 +29,7 @@ class MockBitmap:
         self.path = path
         self.pixel_shader = MockPalette()
         self.width = 16 if "weather" in path else 64
-        self.height = 1008 if "weather" in path else 32
+        self.height = 944 if "weather" in path else 32
 
 
 class MockTileGrid:
@@ -161,12 +161,6 @@ class Test_Display_weather(unittest.TestCase):
         display.render_weather(snow, datetime(2026, 12, 11, 22, 0))
         self.assertEqual(display._weather_sprite[0], 45)
         self.assertEqual(display._weather_anim_ticks_per_frame, 2)
-
-        # COLD starts at tile 59 (4 frames: 59..62) and animates slower
-        cold = WeatherData(10, 18, 5, 0, WeatherCondition.COLD, short_forecast="Cold")
-        display.render_weather(cold, datetime(2026, 12, 11, 22, 0))
-        self.assertEqual(display._weather_sprite[0], 59)
-        self.assertEqual(display._weather_anim_ticks_per_frame, 5)
 
     def test_format_forecast_text_and_time(self):
         sunny = WeatherData(70, 75, 55, 0, WeatherCondition.SUNNY, short_forecast="Mostly Sunny")
