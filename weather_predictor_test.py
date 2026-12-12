@@ -151,6 +151,32 @@ class Test_parse_weather(unittest.TestCase):
         self.assertEqual(weather.condition, WeatherCondition.RAIN)
         self.assertEqual(weather.short_forecast, "Rain Likely")
 
+    def test_icon_matches_short_forecast_over_observation(self):
+        predictor = self._create_predictor()
+        obs_json = {
+            "properties": {
+                "temperature": {"unitCode": "wmoUnit:degC", "value": 15.0},
+                "textDescription": "Mostly Cloudy",
+            }
+        }
+        forecast_json = {
+            "properties": {
+                "periods": [
+                    {
+                        "isDaytime": True,
+                        "temperature": 62,
+                        "temperatureUnit": "F",
+                        "probabilityOfPrecipitation": {"value": 0},
+                        "shortForecast": "Sunny",
+                    }
+                ]
+            }
+        }
+
+        weather = predictor._parse_weather(obs_json, forecast_json)
+        self.assertEqual(weather.short_forecast, "Sunny")
+        self.assertEqual(weather.condition, WeatherCondition.SUNNY)
+
     def test_nighttime_period_order_and_null_precip(self):
         predictor = self._create_predictor()
         obs_json = {

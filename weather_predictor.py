@@ -153,8 +153,8 @@ class WeatherPredictor:
             forecast_desc = first_period.get("shortForecast") or ""
 
         obs_desc = obs_props.get("textDescription") or ""
-        description = obs_desc or forecast_desc
-        condition = self._classify_condition(description)
+        short_forecast = forecast_desc or obs_desc
+        condition = self._classify_condition(short_forecast)
 
         return WeatherData(
             current_temp_f=current_temp_f,
@@ -162,8 +162,8 @@ class WeatherPredictor:
             low_temp_f=low_temp_f,
             precip_probability=precip_probability,
             condition=condition,
-            description=description,
-            short_forecast=forecast_desc or obs_desc,
+            description=short_forecast,
+            short_forecast=short_forecast,
             is_daytime=is_daytime,
         )
 
