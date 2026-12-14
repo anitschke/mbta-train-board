@@ -10,6 +10,7 @@ from display import (
     WEATHER_LOW_COLOR,
     get_line_color,
 )
+from train_predictor import ServiceAlert
 from weather_predictor import WeatherCondition, WeatherData
 
 mock_logger = logging.getLogger("mock")
@@ -213,6 +214,53 @@ class Test_Display_weather(unittest.TestCase):
         self.assertTrue(display._train_sprite_group.hidden)
         for field in mock_portal.text_fields:
             self.assertTrue(field["label"].hidden)
+
+    def test_render_alert_and_scroll(self):
+        mock_portal = MockMatrixPortal()
+        mock_displayio = MockDisplayIO()
+        deps = DisplayDependencies(mock_portal, time_conversion=None, logger=mock_logger, displayio=mock_displayio)
+        display = Display(deps, text_scroll_delay=0, train_frame_duration=0.08, title="Green Line")
+        display.initialize()
+
+        alert = ServiceAlert(
+            "SUSPENSION",
+            "Service suspended between Copley and Heath St",
+            end_time=datetime(2026, 12, 14, 15, 0),
+            timeframe="later today",
+        )
+        display.render_alert(alert)
+
+        self.assertFalse(display._tLogo.hidden)
+        self.assertFalse(mock_portal.text_fields[display._title_text_index]["label"].hidden)
+        self.assertFalse(mock_portal.text_fields[display._alert_status_text_index]["label"].hidden)
+        self.assertFalse(mock_portal.text_fields[display._alert_header_text_index]["label"].hidden)
+        self.assertFalse(mock_portal.text_fields[display._alert_end_text_index]["label"].hidden)
+        for idx in display._arrival_time_indices:
+            self.assertTrue(mock_portal.text_fields[idx]["label"].hidden)
+
+        status_label = mock_portal.text_fields[display._alert_status_text_index]["label"]
+        self.assertEqual(mock_portal.set_text_calls[display._alert_status_text_index], "No Service")
+        # 10 chars * 4px = 40px centered in 48px (x=16..63) -> x = 20
+        self.assertEqual(status_label.x, 20)
+        self.assertEqual(
+            mock_portal.set_text_calls[display._alert_header_text_index],
+            "Service suspended between Copley and Heath St",
+        )
+        self.assertEqual(
+            mock_portal.set_text_calls[display._alert_end_text_index],
+            "Service Resumes: 12/14 3:00PM",
+        )
+
+        # Fallback to timeframe when end_time is None
+        timeframe_only = ServiceAlert("SUSPENSION", "Suspended", end_time=None, timeframe="later today")
+        self.assertEqual(Display._format_alert_end_time(timeframe_only), "Service Resumes: later today")
+        self.assertEqual(Display._format_alert_end_time(ServiceAlert("SUSPENSION", "Suspended")), " ")
+
+        display.scroll_alert_text()
+        header_label = mock_portal.text_fields[display._alert_header_text_index]["label"]
+        end_label = mock_portal.text_fields[display._alert_end_text_index]["label"]
+        self.assertEqual(header_label.x, 64)
+        self.assertEqual(end_label.x, 64)
 
 
 if __name__ == '__main__':

@@ -43,6 +43,7 @@ class Application:
 
         self._last_train_check = None
         self._trains = [None] * NUM_TRAINS_TO_FETCH
+        self._service_alert = None
 
         self._last_weather_check = None
         self._weather = None
@@ -137,6 +138,11 @@ class Application:
         if self._last_train_check is None or time.monotonic() > self._last_train_check + self._poll_interval_seconds:
             self._logger.debug("fetching trains")
             self._trains = self._try_method(self._train_predictor.next_trains, [NUM_TRAINS_TO_FETCH])
+            if self._trains[0] is None:
+                self._service_alert = self._try_method(self._train_predictor.active_service_alert)
+                self._logger.debug(f"service alert: {self._service_alert}")
+            else:
+                self._service_alert = None
             self._last_train_check  = time.monotonic()
             self._logger.debug(f"trains: {self._trains}")
 
@@ -238,8 +244,12 @@ class Application:
                 if show_trains:
                     if self._train_display_start is None:
                         self._train_display_start = time.monotonic()
-                    self._try_method(self._display.render_arrival_times, [self._trains])
-                    self._try_method(self._display.scroll_text)
+                    if self._service_alert is not None:
+                        self._try_method(self._display.render_alert, [self._service_alert])
+                        self._try_method(self._display.scroll_alert_text)
+                    else:
+                        self._try_method(self._display.render_arrival_times, [self._trains])
+                        self._try_method(self._display.scroll_text)
 
                 weather_ready = show_weather and self._weather is not None
                 train_time_elapsed = (

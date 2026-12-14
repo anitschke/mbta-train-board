@@ -29,6 +29,22 @@ def direction_str(direction):
         return "IN"
     return "UNKNOWN"
 
+# MBTA V3 alert effects that indicate rail service is not running at the stop.
+SERVICE_ALERT_EFFECTS = ("SUSPENSION", "NO_SERVICE", "SHUTTLE", "STATION_CLOSURE")
+
+class ServiceAlert:
+    def __init__(self, effect, short_header, end_time=None, timeframe=""):
+        self.effect = effect
+        self.short_header = short_header
+        self.end_time = end_time
+        self.timeframe = timeframe
+
+    def __str__(self):
+        return self.__repr__()
+
+    def __repr__(self):
+        return f"ServiceAlert(effect={self.effect}, short_header='{self.short_header}', end_time={self.end_time}, timeframe='{self.timeframe}')"
+
 # TrainArrival represents a predicted train arrival/departure at a station.
 class TrainArrival:
     def __init__(self, schedule_id, time, direction):
@@ -117,6 +133,18 @@ class TrainPredictor:
             url += f"&filter[direction_id]={self._direction_id}"
         return url
 
+    def _get_alerts_url(self):
+        url = (
+            "https://api-v3.mbta.com/alerts?"
+            f"filter[stop]={self._stop_id}&"
+            "filter[activity]=BOARD&"
+            "filter[datetime]=NOW&"
+            "fields[alert]=effect,short_header,header,active_period,timeframe"
+        )
+        if self._route_id:
+            url += f"&filter[route]={self._route_id}"
+        return url
+
     # next_trains gets the next count trains sorted by expected time.
     # Returns a list of length count (padded with None if not enough trains).
     def next_trains(self, count):
@@ -124,6 +152,15 @@ class TrainPredictor:
         results = self._analyze_data(count, predictions_json)
         gc.collect()
         return results
+
+    # active_service_alert queries the MBTA /alerts endpoint for active
+    # service-stopping alerts (suspension, shuttle, closure) at this stop.
+    # Intended to be called only when next_trains returns no upcoming trains.
+    def active_service_alert(self):
+        alerts_json = self._fetch_alerts()
+        alert = self._analyze_alerts(alerts_json)
+        gc.collect()
+        return alert
 
     def train_passing_warning(self, train: TrainArrival):
         if train is None:
@@ -158,6 +195,30 @@ class TrainPredictor:
         if response.status_code != 200:
             raise RuntimeError(f"Failed to fetch data from MBTA API. status_code: {response.status_code} response: {response.text}")
         return response.json()
+
+    def _fetch_alerts(self):
+        timeout = 10
+        response = self._network.fetch(self._get_alerts_url(), headers=self._mbta_api_headers, timeout=timeout)
+        if response.status_code != 200:
+            raise RuntimeError(f"Failed to fetch alerts from MBTA API. status_code: {response.status_code} response: {response.text}")
+        return response.json()
+
+    def _analyze_alerts(self, alerts_json):
+        for item in alerts_json.get("data", []):
+            attrs = item.get("attributes", {})
+            effect = attrs.get("effect")
+            if effect in SERVICE_ALERT_EFFECTS:
+                short_header = (attrs.get("short_header") or attrs.get("header") or "").strip()
+                timeframe = (attrs.get("timeframe") or "").strip()
+                end_time = None
+                for period in attrs.get("active_period") or []:
+                    end_str = period.get("end")
+                    if end_str:
+                        end_time = self._parse_time(end_str)
+                        if end_time is not None:
+                            break
+                return ServiceAlert(effect, short_header, end_time=end_time, timeframe=timeframe)
+        return None
 
     def _compute_train(self, prediction_id, prediction):
         self._logger.debug(f"Computing '{prediction_id}'")

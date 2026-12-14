@@ -1,4 +1,4 @@
-from train_predictor import TrainPredictor, TrainPredictorDependencies, Direction, TrainWarning, TrainArrival
+from train_predictor import TrainPredictor, TrainPredictorDependencies, Direction, TrainWarning, TrainArrival, ServiceAlert
 from datetime import datetime, timedelta
 import time
 import json
@@ -102,6 +102,68 @@ class Test_data_source_url(unittest.TestCase):
         url = train_predictor._get_data_source_url()
         self.assertIn("filter[stop]=place-alfcl", url)
         self.assertIn("filter[direction_id]=1", url)
+
+    def test_alerts_url(self):
+        deps = TrainPredictorDependencies(network=None, datetime=None, timedelta=timedelta, nowFcn=None, mbta_api_key=None, logger=mock_logger, stop_id="place-hsmnl", route_id="Green-E")
+        train_predictor = TrainPredictor(deps)
+        url = train_predictor._get_alerts_url()
+        self.assertTrue(url.startswith("https://api-v3.mbta.com/alerts?"))
+        self.assertIn("filter[stop]=place-hsmnl", url)
+        self.assertIn("filter[route]=Green-E", url)
+        self.assertIn("filter[activity]=BOARD", url)
+        self.assertIn("filter[datetime]=NOW", url)
+
+
+class Test_analyze_alerts(unittest.TestCase):
+    def _create_predictor(self):
+        deps = TrainPredictorDependencies(network=None, datetime=datetime, timedelta=timedelta, nowFcn=None, mbta_api_key=None, logger=mock_logger)
+        return TrainPredictor(deps)
+
+    def test_returns_suspension_alert(self):
+        predictor = self._create_predictor()
+        alerts_json = {
+            "data": [
+                {"id": "a1", "attributes": {"effect": "DELAY", "short_header": "Minor delays"}},
+                {
+                    "id": "a2",
+                    "attributes": {
+                        "effect": "SUSPENSION",
+                        "short_header": "Green Line E suspended between Copley and Heath St",
+                        "timeframe": "later today",
+                        "active_period": [{"start": "2026-12-14T05:00:00-05:00", "end": "2026-12-14T15:00:00-05:00"}],
+                    },
+                },
+            ]
+        }
+        alert = predictor._analyze_alerts(alerts_json)
+        self.assertIsInstance(alert, ServiceAlert)
+        self.assertEqual(alert.effect, "SUSPENSION")
+        self.assertEqual(alert.short_header, "Green Line E suspended between Copley and Heath St")
+        self.assertEqual(alert.end_time.isoformat(), "2026-12-14T15:00:00")
+        self.assertEqual(alert.timeframe, "later today")
+
+    def test_falls_back_to_header_when_short_header_missing(self):
+        predictor = self._create_predictor()
+        alerts_json = {
+            "data": [
+                {"id": "a1", "attributes": {"effect": "SHUTTLE", "short_header": None, "header": "Shuttle buses replacing service"}},
+            ]
+        }
+        alert = predictor._analyze_alerts(alerts_json)
+        self.assertIsNotNone(alert)
+        self.assertEqual(alert.effect, "SHUTTLE")
+        self.assertEqual(alert.short_header, "Shuttle buses replacing service")
+
+    def test_returns_none_for_non_stopping_alerts_or_empty(self):
+        predictor = self._create_predictor()
+        alerts_json = {
+            "data": [
+                {"id": "a1", "attributes": {"effect": "ELEVATOR_CLOSURE", "short_header": "Elevator out"}},
+                {"id": "a2", "attributes": {"effect": "DELAY", "short_header": "10 min delays"}},
+            ]
+        }
+        self.assertIsNone(predictor._analyze_alerts(alerts_json))
+        self.assertIsNone(predictor._analyze_alerts({"data": []}))
 
 class Test_analyze_data(unittest.TestCase):
     def test_prefers_departure_time_over_arrival_time(self):

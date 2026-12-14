@@ -8,6 +8,14 @@ ERROR_FONT='fonts/4x6.bdf'
 
 WEATHER_LOW_COLOR = 0x3399FF
 WEATHER_HIGH_COLOR = 0xFF3030
+ALERT_STATUS_COLOR = 0xFF3030
+
+ALERT_STATUS_TEXT = {
+    "SUSPENSION": "No Service",
+    "NO_SERVICE": "No Service",
+    "SHUTTLE": "Shuttle Bus",
+    "STATION_CLOSURE": "Stn Closed",
+}
 
 # Maps WeatherCondition -> (start_tile_index, frame_count, scroll_ticks_per_frame) in weather.bmp (16x944)
 WEATHER_ANIMATION_FRAMES = {
@@ -49,6 +57,7 @@ class DisplayMode:
     ERROR = 3
     WEATHER = 4
     SLEEP = 5
+    ALERT = 6
 
 class DisplayDependencies:
     def __init__(self, matrix_portal, time_conversion, logger, displayio):
@@ -75,6 +84,9 @@ class Display:
         
         self._title_text_index = None
         self._arrival_time_indices = None
+        self._alert_status_text_index = None
+        self._alert_header_text_index = None
+        self._alert_end_text_index = None
 
         self._error_text_index = None
 
@@ -96,15 +108,23 @@ class Display:
 
     def _set_mode(self, mode):
         show_arrival = mode == DisplayMode.ARRIVAL_TIMES
+        show_alert = mode == DisplayMode.ALERT
         show_train = mode == DisplayMode.TRAIN
         show_error = mode == DisplayMode.ERROR
         show_weather = mode == DisplayMode.WEATHER
 
-        self._tLogo.hidden = not show_arrival
-        self._set_text_hidden(self._title_text_index, not show_arrival)
+        self._tLogo.hidden = not (show_arrival or show_alert)
+        self._set_text_hidden(self._title_text_index, not (show_arrival or show_alert))
         self._set_text_hidden(self._arrival_time_indices[0], not show_arrival)
         self._set_text_hidden(self._arrival_time_indices[1], not show_arrival)
         self._set_text_hidden(self._arrival_time_indices[2], not show_arrival)
+
+        if self._alert_status_text_index is not None:
+            self._set_text_hidden(self._alert_status_text_index, not show_alert)
+        if self._alert_header_text_index is not None:
+            self._set_text_hidden(self._alert_header_text_index, not show_alert)
+        if self._alert_end_text_index is not None:
+            self._set_text_hidden(self._alert_end_text_index, not show_alert)
 
         if self._weather_text_indices is not None:
             for idx in self._weather_text_indices:
@@ -157,6 +177,21 @@ class Display:
             self._matrix_portal.add_text( text_font=ARRIVAL_TIMES_FONT, text_position=(16, 27), text="?min", is_data=False),
         ]
 
+        # Alert labels are added before tLogo so scrolling alert text passes
+        # underneath the T logo on the left just like the scrolling title.
+        self._alert_status_text_index = self._matrix_portal.add_text(
+            text_font=ERROR_FONT, text_position=(16, 11), text=" ", text_color=ALERT_STATUS_COLOR, is_data=False
+        )
+        self._alert_header_text_index = self._matrix_portal.add_text(
+            text_font=ARRIVAL_TIMES_FONT, text_position=(16, 19), text=" ", is_data=False
+        )
+        self._alert_end_text_index = self._matrix_portal.add_text(
+            text_font=ARRIVAL_TIMES_FONT, text_position=(16, 27), text=" ", is_data=False
+        )
+        self._set_text_hidden(self._alert_status_text_index, True)
+        self._set_text_hidden(self._alert_header_text_index, True)
+        self._set_text_hidden(self._alert_end_text_index, True)
+
         # When we add the tLogo on the left side of the screen we want the
         # scrolling "Children's Museum of Franklin" to scroll UNDER the T
         # instead of on top of it. With displayio items added to a group last
@@ -175,6 +210,76 @@ class Display:
         self._matrix_portal.display.root_group.append(self._tLogo)
 
         self._mode = DisplayMode.ARRIVAL_TIMES
+
+    def render_alert(self, alert):
+        self._logger.debug("rendering service alert")
+        self._set_mode(DisplayMode.ALERT)
+
+        status_text = ALERT_STATUS_TEXT.get(alert.effect, "No Service")
+        self._matrix_portal.set_text(status_text, self._alert_status_text_index)
+        status_label = self._matrix_portal.text_fields[self._alert_status_text_index].get("label")
+        status_width = len(status_text) * 4
+        status_label.x = 16 + max(0, (48 - status_width) // 2)
+
+        header_text = (alert.short_header or "").strip() or " "
+        self._matrix_portal.set_text(header_text, self._alert_header_text_index)
+        header_label = self._matrix_portal.text_fields[self._alert_header_text_index].get("label")
+        header_label.x = 64
+
+        end_text = self._format_alert_end_time(alert)
+        self._matrix_portal.set_text(end_text, self._alert_end_text_index)
+        end_label = self._matrix_portal.text_fields[self._alert_end_text_index].get("label")
+        end_label.x = 64
+
+    @staticmethod
+    def _format_alert_end_time(alert):
+        if alert.end_time is not None:
+            dt = alert.end_time
+            time_str = Display._format_current_time(dt)
+            return f"Service Resumes: {dt.month}/{dt.day} {time_str}"
+        if alert.timeframe:
+            return f"Service Resumes: {alert.timeframe}"
+        return " "
+
+    def scroll_alert_text(self):
+        header_label = self._matrix_portal.text_fields[self._alert_header_text_index].get("label")
+        end_label = self._matrix_portal.text_fields[self._alert_end_text_index].get("label")
+        title_label = self._matrix_portal.text_fields[self._title_text_index].get("label")
+
+        def _label_width(label, fallback=""):
+            if hasattr(label, "bounding_box") and label.bounding_box is not None:
+                return label.bounding_box[2]
+            return len(getattr(label, "text", fallback)) * 6
+
+        header_width = _label_width(header_label)
+        end_width = _label_width(end_label)
+        title_width = _label_width(title_label, self._title)
+
+        start_x = 64
+        header_end_x = 16 - header_width
+        end_end_x = 16 - end_width
+        title_end_x = 16 - title_width
+
+        # Scroll until the longer of short_header and end_time finishes a full pass
+        total_steps = max(start_x - header_end_x, start_x - end_end_x)
+        header_label.x = start_x
+        end_label.x = start_x
+        title_label.x = start_x
+
+        for _ in range(total_steps):
+            time.sleep(self._text_scroll_delay)
+            header_label.x -= 1
+            if header_label.x <= header_end_x:
+                header_label.x = start_x
+            end_label.x -= 1
+            if end_label.x <= end_end_x:
+                end_label.x = start_x
+            title_label.x -= 1
+            if title_label.x <= title_end_x:
+                title_label.x = start_x
+
+        header_label.x = start_x
+        end_label.x = start_x
 
     def _initialize_weather(self):
         self._logger.debug("initializing weather")
